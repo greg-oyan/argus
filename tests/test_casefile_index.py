@@ -289,6 +289,11 @@ def test_index_funnel_uses_supplied_counts_and_last_success(tmp_path):
         "alerts_seen": 0, "objects_examined": 8, "cases_built": 2,
         "cases_worth_a_look": 1, "source_survey": "ztf",
     }
+    html = render_index_html(index)
+    assert '<h2 id="pipeline-funnel">Pipeline Funnel</h2>' in html
+    assert "<dt>Alerts seen</dt><dd>0</dd>" in html
+    assert "20 May 2026, 00:00 UTC</time>" in html
+    assert "Not yet recorded" in render_index_html({"last_successful_run": "invalid"})
 
 
 def test_index_json_and_html_writers(tmp_path):

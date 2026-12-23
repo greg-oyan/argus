@@ -1,7 +1,7 @@
 {
   "index_version": "1.2",
   "generated_at": "2026-06-10T00:12:59+00:00",
-  "last_successful_run": "2026-06-10T00:12:59+00:00",
+  "last_successful_run": null,
   "pipeline_funnel": {
     "alerts_seen": null,
     "objects_examined": null,
@@ -392,5 +392,6 @@
         "light_curve_png": "ZTF18abduuff/ZTF18abduuff.lightcurve.png"
       }
     }
-  ]
+  ],
+  "sample_data": true
 }

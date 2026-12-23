@@ -128,6 +128,22 @@
 
     .plain-list li { margin: 6px 0; }
 
+    .funnel {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      margin-top: 24px;
+      padding: 16px;
+    }
+    .funnel dl {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+      gap: 12px;
+      margin: 12px 0;
+    }
+    .funnel dt { color: var(--muted); }
+    .funnel dd { margin: 0; font-size: 1.4rem; font-weight: 700; }
+    .funnel p { margin: 0; }
+
     .caveat {
       background: #fff8e8;
       border: 1px solid #ead18f;
@@ -165,6 +181,18 @@
         <a class="button secondary" href="https://github.com/greg-oyan/argus">GitHub repo</a>
       </div>
     </header>
+
+    <section class="funnel" aria-labelledby="pipeline-funnel">
+      <h2 id="pipeline-funnel">Pipeline Funnel</h2>
+      <p id="sample-funnel" hidden>Sample case files</p>
+      <dl>
+        <div><dt>Alerts seen</dt><dd data-count="alerts_seen">—</dd></div>
+        <div><dt>Objects examined</dt><dd data-count="objects_examined">—</dd></div>
+        <div><dt>Cases built</dt><dd data-count="cases_built">—</dd></div>
+        <div><dt>Cases worth a look</dt><dd data-count="cases_worth_a_look">—</dd></div>
+      </dl>
+      <p>Last successful run: <span id="last-run">Not yet recorded</span></p>
+    </section>
 
     <section class="section" aria-labelledby="what-is-argus">
       <h2 id="what-is-argus">What Argus is</h2>
@@ -216,8 +244,31 @@
     </section>
 
     <footer>
-      <p>This About page has no build step, external stylesheets, external fonts, or JavaScript. It can be opened from disk or served from the repository's <code>docs/</code> folder with GitHub Pages.</p>
+      <p>This About page has no build step, external stylesheets, or external fonts. It can be opened from disk or served from the repository's <code>docs/</code> folder with GitHub Pages. The funnel shows placeholders if the index cannot be loaded.</p>
     </footer>
   </main>
+  <script>
+    fetch("examples/index.json")
+      .then(response => response.ok ? response.json() : null)
+      .then(index => {
+        if (!index) return;
+        if (index.sample_data === true) document.getElementById("sample-funnel").hidden = false;
+        for (const field of document.querySelectorAll(".funnel [data-count]")) {
+          const value = index.pipeline_funnel?.[field.dataset.count];
+          if (Number.isSafeInteger(value) && value >= 0) field.textContent = value.toLocaleString("en-US");
+        }
+        const timestamp = index.last_successful_run;
+        const date = typeof timestamp === "string" ? new Date(timestamp) : null;
+        if (date && !Number.isNaN(date.getTime())) {
+          const time = document.createElement("time");
+          time.dateTime = timestamp;
+          time.textContent = new Intl.DateTimeFormat("en-GB", {
+            dateStyle: "medium", timeStyle: "short", timeZone: "UTC",
+          }).format(date) + " UTC";
+          document.getElementById("last-run").replaceWith(time);
+        }
+      })
+      .catch(() => {});
+  </script>
 </body>
 </html>

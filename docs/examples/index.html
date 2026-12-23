@@ -15,6 +15,11 @@ body {
 }
 main { max-width: 1120px; margin: 0 auto; padding: 42px 20px 56px; }
 header { border-bottom: 1px solid #d8dee8; padding-bottom: 24px; margin-bottom: 24px; }
+.funnel { border: 1px solid #d8dee8; border-radius: 8px; padding: 16px; margin-bottom: 24px; background: white; }
+.funnel dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 12px; margin: 12px 0; }
+.funnel dt { color: #475569; }
+.funnel dd { margin: 0; font-size: 1.4rem; font-weight: 700; }
+.funnel p { margin: 0; }
 h1 { margin: 0 0 10px; font-size: clamp(2rem, 5vw, 4rem); letter-spacing: 0; }
 h2 { margin: 0 0 10px; font-size: 1.35rem; letter-spacing: 0; }
 p { margin: 0 0 12px; }
@@ -88,6 +93,12 @@ footer { color: #5e6a78; font-size: 0.9rem; margin-top: 28px; }
 <p class="lede">A static review queue of generated case files. This mini-feed sorts existing evidence packages by a transparent review-priority heuristic and links to their artifacts. The <code>anomaly_assessment</code> field is shown as evidence triage, not an object-identity claim.</p>
 <span class="count">6 case files available.</span>
 </header>
+<section class="funnel" aria-labelledby="pipeline-funnel">
+<h2 id="pipeline-funnel">Pipeline Funnel</h2>
+<p>Sample case files</p>
+<dl><div><dt>Alerts seen</dt><dd>—</dd></div><div><dt>Objects examined</dt><dd>—</dd></div><div><dt>Cases built</dt><dd>6</dd></div><div><dt>Cases worth a look</dt><dd>3</dd></div></dl>
+<p>Last successful run: Not yet recorded</p>
+</section>
 <section class="case-grid">
 <article class="case-card"><h2>ZTF18abujsbq </h2><p class="headline">Complex light-curve behavior with limited physical interpretation</p><p>The object is not well explained by a single smooth bump. Its r-band detections show repeated or irregular variability texture, while template and catalog-context checks remain limited by available context.</p><p class="muted">147 detections, 674 non-detections in g, r; span 2840.14 days</p><div class="assessment">
 <p><strong>Evidence triage:</strong> <span class="assessment-label">high</span> <span class="assessment-score">10/10</span> <span class="muted">(available)</span></p>

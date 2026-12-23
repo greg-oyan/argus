@@ -114,6 +114,14 @@ export interface CasefileIndexEntry {
   links?: CasefileArtifactLinks;
 }
 
+export interface PipelineFunnel {
+  alerts_seen: number | null;
+  objects_examined: number | null;
+  cases_built: number;
+  cases_worth_a_look: number;
+  source_survey?: string | null;
+}
+
 export interface CasefileIndex {
   index_version: string;
   generated_at: string;
@@ -121,6 +129,9 @@ export interface CasefileIndex {
   sort_order: string;
   description?: string;
   entries: CasefileIndexEntry[];
+  last_successful_run?: string | null;
+  pipeline_funnel?: PipelineFunnel;
+  sample_data?: boolean;
 }
 
 export interface ResidualPoint {
