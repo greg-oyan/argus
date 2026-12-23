@@ -153,6 +153,21 @@ opens `/workstation/?nointro=1` to verify the queue-to-case path in Chromium.
 These checks cover data/evidence-triage display helpers and chart series
 fallbacks without requiring optional science packages.
 
+Use Node.js 24 and run `npx playwright install chromium` from `frontend/` before
+your first smoke run. The smoke suite opens a case from the workstation's
+keyboard-accessible **Browse case files** list and checks both views with axe.
+
+### Who it's for and what it can't do
+
+Argus is for astronomers and other reviewers who want to inspect public
+sky-survey evidence. The workstation reads the curated demo case files; it
+does not monitor a live alert stream or determine object identities. Live sky
+imagery requires a connection to an external service. If imagery fails, the
+case-file list and evidence remain available as long as the Argus site loads.
+The public queue links to HTML, Markdown, and JSON case-file exports. The
+workstation has no accounts or saved user research; it only remembers view
+preferences and tutorial progress for the browser session.
+
 ## Architecture
 
 Argus is currently a case-file-first system. The near-term product is not a
@@ -215,6 +230,10 @@ python -m venv .venv
 .venv/Scripts/activate           # PowerShell:  .\.venv\Scripts\Activate.ps1
 pip install -e ".[dev]"
 ```
+
+On Linux or macOS, activate with `source .venv/bin/activate` or run
+`.venv/bin/python -m pip install -e ".[dev]"` and
+`.venv/bin/python -m pytest -q` directly.
 
 The `sncosmo` template-probe support and `astroquery` SIMBAD context lookup are
 optional. Base Argus works without them. When `sncosmo` is absent, the

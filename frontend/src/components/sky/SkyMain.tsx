@@ -210,6 +210,29 @@ const INTRO_BEATS = [
   "Argus watches public sky-survey data and flags those objects for a human to review. Each glowing point is one of them.",
 ] as const;
 
+function CaseList({ entries, onOpenCase }: { entries: CasefileIndexEntry[]; onOpenCase: (oid: string) => void }) {
+  return (
+    <ul className="space-y-2">
+      {entries.map((entry) => (
+        <li key={entry.oid}>
+          <button
+            className="argus-focus-visible block w-full border border-workstation-line bg-workstation-bg/80 px-4 py-3 text-left transition-colors hover:border-workstation-accent hover:bg-workstation-bg"
+            onClick={() => onOpenCase(entry.oid)}
+            type="button"
+          >
+            <span className="font-mono text-xs uppercase tracking-[0.18em] text-workstation-accent">
+              {entry.oid}
+            </span>
+            <span className="mt-1 block text-sm leading-6 text-white">
+              {plainHeadline(entry)}
+            </span>
+          </button>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 export function SkyMain({ index, caseDetails, isLoading, error, onOpenCase }: SkyMainProps) {
   const selectedOid = useInvestigationStore((state) => state.selectedOid);
   const setSelectedOid = useInvestigationStore((state) => state.setSelectedOid);
@@ -226,6 +249,7 @@ export function SkyMain({ index, caseDetails, isLoading, error, onOpenCase }: Sk
   const [status, setStatus] = useState<SkyStatus>("idle");
   const [reloadKey, setReloadKey] = useState(0);
   const [hoveredEntry, setHoveredEntry] = useState<CasefileIndexEntry | null>(null);
+  const [caseListOpen, setCaseListOpen] = useState(false);
   const [missingListOpen, setMissingListOpen] = useState(false);
   const [aboutOpen, setAboutOpen] = useState(false);
   const presenter = isPresenterMode();
@@ -259,7 +283,7 @@ export function SkyMain({ index, caseDetails, isLoading, error, onOpenCase }: Sk
         const target = event.target;
         if (target instanceof HTMLElement) {
           const tag = target.tagName;
-          if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || target.isContentEditable) {
+          if (target.closest("button, a[href]") || tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || target.isContentEditable) {
             return;
           }
         }
@@ -604,6 +628,11 @@ export function SkyMain({ index, caseDetails, isLoading, error, onOpenCase }: Sk
   function advanceFromStep2() {
     setTourStep("armed");
   }
+  function openCaseFromList(oid: string) {
+    if (tourStep !== "done") setTourStep("armed");
+    setSelectedOid(oid);
+    onOpenCase(oid);
+  }
 
   const fovRef = useRef(frame.fov);
   useEffect(() => {
@@ -679,7 +708,7 @@ export function SkyMain({ index, caseDetails, isLoading, error, onOpenCase }: Sk
 
       {isLoading ? (
         <div className="absolute inset-0 flex items-center justify-center bg-workstation-bg/80">
-          <p className="font-mono text-sm uppercase tracking-[0.18em] text-workstation-muted">
+          <p className="font-mono text-sm uppercase tracking-[0.18em] text-workstation-muted" role="status">
             Loading flagged objects…
           </p>
         </div>
@@ -687,15 +716,21 @@ export function SkyMain({ index, caseDetails, isLoading, error, onOpenCase }: Sk
 
       {error ? (
         <div className="absolute inset-0 flex items-center justify-center bg-workstation-bg/80 px-6 text-center">
-          <p className="max-w-md text-sm leading-6 text-workstation-red">{error}</p>
+          <p className="max-w-md text-sm leading-6 text-workstation-red" role="alert">{error}</p>
+        </div>
+      ) : null}
+
+      {!isLoading && !error && entries.length === 0 ? (
+        <div className="absolute inset-0 flex items-center justify-center px-6 text-center">
+          <p className="text-sm text-workstation-muted" role="status">No case files are queued for review.</p>
         </div>
       ) : null}
 
       {status === "failed" && !isLoading && !error ? (
-        <div className="absolute inset-0 z-20 flex items-center justify-center overflow-auto p-6">
-          <div className="w-full max-w-2xl space-y-6">
+        <div className="absolute inset-x-0 bottom-0 top-16 z-20 overflow-auto p-6">
+          <div className="mx-auto w-full max-w-2xl space-y-6">
             <div className="border border-workstation-line bg-workstation-panel/95 p-5 backdrop-blur">
-              <p className="font-mono text-xs uppercase tracking-[0.22em] text-workstation-accent">
+              <p className="font-mono text-xs uppercase tracking-[0.22em] text-workstation-accent" role="status">
                 Sky imagery offline
               </p>
               <p className="mt-3 text-base leading-7 text-white">
@@ -713,27 +748,7 @@ export function SkyMain({ index, caseDetails, isLoading, error, onOpenCase }: Sk
                 Retry
               </button>
             </div>
-            <ul className="space-y-2">
-              {[...skyEntries.map((item) => item.entry), ...missingEntries].map((entry) => (
-                <li key={entry.oid}>
-                  <button
-                    className="argus-focus-visible block w-full border border-workstation-line bg-workstation-bg/80 px-4 py-3 text-left transition-colors hover:border-workstation-accent hover:bg-workstation-bg"
-                    onClick={() => {
-                      setSelectedOid(entry.oid);
-                      onOpenCase(entry.oid);
-                    }}
-                    type="button"
-                  >
-                    <span className="font-mono text-xs uppercase tracking-[0.18em] text-workstation-accent">
-                      {entry.oid}
-                    </span>
-                    <span className="mt-1 block text-sm leading-6 text-white">
-                      {plainHeadline(entry)}
-                    </span>
-                  </button>
-                </li>
-              ))}
-            </ul>
+            <CaseList entries={[...skyEntries.map((item) => item.entry), ...missingEntries]} onOpenCase={openCaseFromList} />
           </div>
         </div>
       ) : null}
@@ -762,6 +777,23 @@ export function SkyMain({ index, caseDetails, isLoading, error, onOpenCase }: Sk
             </button>
           </div>
         </header>
+      ) : null}
+
+      {!presenter && entries.length > 0 && status !== "failed" ? (
+        <div className="absolute inset-x-4 top-16 z-20 max-w-sm sm:left-6 sm:right-auto">
+          <button
+            aria-controls="argus-case-list"
+            aria-expanded={caseListOpen}
+            className="argus-focus-visible border border-workstation-line bg-workstation-bg/90 px-3 py-2 font-mono text-xs uppercase tracking-[0.18em] text-white hover:border-workstation-accent"
+            onClick={() => setCaseListOpen((value) => !value)}
+            type="button"
+          >
+            Browse case files
+          </button>
+          <div className="mt-2 max-h-[60vh] overflow-auto border border-workstation-line bg-workstation-panel p-2" hidden={!caseListOpen} id="argus-case-list">
+            <CaseList entries={entries} onOpenCase={openCaseFromList} />
+          </div>
+        </div>
       ) : null}
 
       {aboutOpen ? (
@@ -977,10 +1009,7 @@ export function SkyMain({ index, caseDetails, isLoading, error, onOpenCase }: Sk
                   <li key={entry.oid}>
                     <button
                       className="argus-focus-visible block w-full border border-workstation-line/60 bg-workstation-bg/60 px-2 py-2 text-left text-xs text-workstation-muted hover:border-workstation-accent/70 hover:text-white"
-                      onClick={() => {
-                        setSelectedOid(entry.oid);
-                        onOpenCase(entry.oid);
-                      }}
+                      onClick={() => openCaseFromList(entry.oid)}
                       type="button"
                     >
                       <span className="block font-mono text-white">{entry.oid}</span>

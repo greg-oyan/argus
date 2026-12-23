@@ -262,7 +262,7 @@ function ThreeQuestions({
                 : { delay: 0.05 + index * 0.06, duration: 0.28, ease: [0.16, 1, 0.3, 1] as const }
             }
           >
-            <p className="font-mono text-3xl font-light leading-none text-workstation-accent/45 sm:text-4xl">
+            <p className="font-mono text-3xl font-light leading-none text-workstation-accent sm:text-4xl">
               {String(index + 1).padStart(2, "0")}
             </p>
             <h2 className="mt-3 text-xl font-semibold text-white sm:text-2xl">
@@ -370,7 +370,7 @@ export function StoryRoute({
       const target = event.target;
       if (target instanceof HTMLElement) {
         const tag = target.tagName;
-        if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || target.isContentEditable) {
+        if ((event.key === "Enter" && target.closest("button, a[href]")) || tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || target.isContentEditable) {
           return;
         }
       }

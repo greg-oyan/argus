@@ -1,4 +1,61 @@
-import { expect, test } from "@playwright/test";
+import AxeBuilder from "@axe-core/playwright";
+import { expect, test, type Page } from "@playwright/test";
+
+async function expectNoSeriousAxeViolations(page: Page) {
+  const { violations } = await new AxeBuilder({ page }).analyze();
+  const blocking = violations.filter(({ impact }) => impact === "serious" || impact === "critical");
+  expect(
+    blocking.map(({ id, impact, nodes }) => ({ id, impact, targets: nodes.map(({ target }) => target) })),
+  ).toEqual([]);
+}
+
+test("the workstation queue and opened case have no serious or critical axe violations", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.route("https://aladin.cds.unistra.fr/**", (route) =>
+    route.fulfill({ contentType: "application/javascript", body: "window.A = { aladin: () => ({}) };" }),
+  );
+  await page.goto("/workstation/?nointro=1");
+
+  await expect(page.getByRole("button", { name: "Zoom in" })).toBeVisible();
+  await page.getByRole("button", { name: "Browse case files" }).click();
+  const caseButton = page.getByRole("button", { name: /ZTF18abujsbq/ });
+  await expect(caseButton).toBeVisible();
+  await expectNoSeriousAxeViolations(page);
+  await caseButton.click();
+
+  await expect(page).toHaveURL(/#case\/ZTF18abujsbq$/);
+  await expect(page.getByTestId("story-root")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "What is this?" })).toBeVisible();
+  await expect(page.getByTestId("light-curve-panel")).toBeVisible();
+  await expectNoSeriousAxeViolations(page);
+});
+
+test("the case list works from the keyboard without sky imagery", async ({ page }) => {
+  await page.route("https://aladin.cds.unistra.fr/**", (route) => route.abort());
+  await page.goto("/workstation/");
+  await expect(page.getByText("Sky imagery offline")).toBeVisible();
+
+  const retry = page.getByRole("button", { name: "Retry", exact: true });
+  await retry.focus();
+  await page.keyboard.press("Tab");
+  const firstCase = page.getByRole("button", { name: /ZTF18abujsbq/ });
+  await expect(firstCase).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("heading", { name: "What is this?" })).toBeVisible();
+});
+
+test("the workstation reports an empty case queue", async ({ page }) => {
+  await page.route("**/examples/index.json", (route) => route.fulfill({ json: { entries: [] } }));
+  await page.goto("/workstation/?nointro=1");
+  await expect(page.getByRole("status")).toHaveText("No case files are queued for review.");
+  await expect(page.getByRole("button", { name: "Browse case files" })).toHaveCount(0);
+});
+
+test("the workstation reports a case queue request error", async ({ page }) => {
+  await page.route("**/examples/index.json", (route) => route.fulfill({ status: 503 }));
+  await page.goto("/workstation/?nointro=1");
+  await expect(page.getByRole("alert")).toHaveText("Unable to load case-file index (503).");
+});
 
 // Aladin Lite markers are drawn into a canvas by an external CDN script and are
 // flaky to click in headless Chromium, so we navigate to a case by direct hash.

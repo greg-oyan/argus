@@ -165,7 +165,6 @@ export function StorySkyCutout({ detail }: StorySkyCutoutProps) {
       <div className="flex items-center justify-between gap-3 border-b border-workstation-line px-4 py-3">
         <h3 className="text-sm font-semibold text-white">A look at this patch of sky</h3>
         <button
-          aria-label="Compare telescope imagery"
           className="argus-state-pill argus-focus-visible hover:border-workstation-accent/70 hover:text-workstation-text"
           disabled={status === "loading"}
           onClick={() => setSelectedSurveyIndex((index) => (index + 1) % SURVEY_OPTIONS.length)}
