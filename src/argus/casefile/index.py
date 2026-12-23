@@ -392,7 +392,7 @@ def build_casefile_index(
     return {
         "index_version": INDEX_VERSION,
         "generated_at": timestamp,
-        "last_successful_run": last_successful_run or timestamp,
+        "last_successful_run": last_successful_run,
         "pipeline_funnel": {
             "alerts_seen": funnel.get("alerts_seen"),
             "objects_examined": funnel.get("objects_examined"),

@@ -214,10 +214,10 @@ def run_nightly_pipeline(
         index = build_casefile_index(
             stage, generated_at=index_before.get("generated_at") or timestamp,
             pipeline_funnel=funnel if funnel is not None else index_before.get("pipeline_funnel"),
+            last_successful_run=prior_success,
         )
         index["casefile_dir"] = output_dir.as_posix()
         if funnel is None:
-            index["last_successful_run"] = prior_success
             if index_before.get("sample_data") is True:
                 index["sample_data"] = True
             if not index_before.get("generated_at"):
@@ -226,7 +226,6 @@ def run_nightly_pipeline(
                     default=None,
                 )
         else:
-            index["last_successful_run"] = prior_success
             if not (isinstance(prior_success, str) and prior_success[:10] == timestamp[:10]
                     and index == index_before):
                 index["generated_at"] = index["last_successful_run"] = timestamp
