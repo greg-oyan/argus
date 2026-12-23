@@ -780,17 +780,17 @@ export function SkyMain({ index, caseDetails, isLoading, error, onOpenCase }: Sk
       ) : null}
 
       {!presenter && entries.length > 0 && status !== "failed" ? (
-        <div className="absolute inset-x-4 top-16 z-20 max-w-sm sm:left-6 sm:right-auto">
+        <div className="pointer-events-none absolute inset-x-4 top-16 z-20 max-w-sm sm:left-6 sm:right-auto">
           <button
             aria-controls="argus-case-list"
             aria-expanded={caseListOpen}
-            className="argus-focus-visible border border-workstation-line bg-workstation-bg/90 px-3 py-2 font-mono text-xs uppercase tracking-[0.18em] text-white hover:border-workstation-accent"
+            className="pointer-events-auto argus-focus-visible border border-workstation-line bg-workstation-bg/90 px-3 py-2 font-mono text-xs uppercase tracking-[0.18em] text-white hover:border-workstation-accent"
             onClick={() => setCaseListOpen((value) => !value)}
             type="button"
           >
             Browse case files
           </button>
-          <div className="mt-2 max-h-[60vh] overflow-auto border border-workstation-line bg-workstation-panel p-2" hidden={!caseListOpen} id="argus-case-list">
+          <div className="pointer-events-auto mt-2 max-h-[60vh] overflow-auto border border-workstation-line bg-workstation-panel p-2" hidden={!caseListOpen} id="argus-case-list">
             <CaseList entries={entries} onOpenCase={openCaseFromList} />
           </div>
         </div>
