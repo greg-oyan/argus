@@ -749,6 +749,33 @@ static hosting.
 The index is a mini-feed for objects prepared for inspection. It is not a
 detector and does not decide object identity.
 
+### BTS time machine benchmark
+
+`benchmarks/time_machine/frozen_manifest.json` records a frozen cohort of 60
+BTS-reported unusual objects and 520 BTS-reported SN Ia controls, with citations
+for every object and a fingerprint of the Argus scoring implementation. To
+document a separate cohort before any replay, use
+`python -m scripts.build_timemachine_manifest --output <new-path>`; it does not
+overwrite a frozen manifest. Cohort selection is deterministic for the same BTS
+export, but the public export can change.
+
+After the manifest is committed, run `python -m scripts.run_timemachine` from
+the repository root. It reads public ALeRCE ZTF light curves sequentially,
+paces requests, and caches raw responses under ignored
+`data/timemachine_cache/`. It writes `benchmarks/time_machine/results.json`
+and a static report with machine-readable results in `docs/timemachine/`.
+The runner does not send reports or object labels to any astronomy service.
+
+BTS peak time (JD − 2,458,000, plus 57,999.5 to obtain MJD) is the replay
+cutoff, **not a verified identification date**. Public TNS report probes
+returned HTTP 403, so a peak may be before or after identification. The replay
+filters by observation MJD, not the historical date a measurement became
+accessible. It excludes current classification metadata and uses at most 20
+chronological checkpoints. Recall, false-positive rate, and precision are
+conditional on fetched objects with at least three usable detections by peak.
+Lead times are relative to peak, and precision applies to the frozen
+case-control mix, not a live alert stream.
+
 ## Batch Case-File Generation (Phase 2Q)
 
 Multiple local objects from one pull date can be built into a review queue with:
