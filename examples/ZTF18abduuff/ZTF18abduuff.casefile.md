@@ -114,6 +114,7 @@ Any external labels shown here are metadata only, not Argus conclusions.
 
 ### Cautions
 
+- Only 0 of 3 core evidence checks are available. Limited confidence caps the score at 2/10.
 - Load more local detections before using this assessment for triage.
 - This deterministic assessment supports review triage only. It is not a classification, model verdict, or claim about physical identity.
 
@@ -121,9 +122,12 @@ Any external labels shown here are metadata only, not Argus conclusions.
 
 - **bands_present:** ["g", "r"]
 - **brightest_to_median_delta_mag:** {"g": 0.6808939999999986}
+- **confidence_tier:** limited
 - **cross_survey_context_status:** not_requested
 - **data_sources:** ["parquet_detections", "raw_lightcurve_json", "tensor_manifest"]
 - **dual_band_median_difference_mag:** Not available.
+- **evidence_checks_available:** 0
+- **evidence_checks_total:** 3
 - **feature_summary_status:** insufficient_data
 - **gaussian_status:** insufficient_data
 - **max_brightest_to_median_delta_mag:** 0.680894

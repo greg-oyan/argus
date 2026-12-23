@@ -312,8 +312,8 @@
     "feature_quality_notes": []
   },
   "anomaly_assessment": {
-    "score": 7,
-    "label": "high",
+    "score": 2,
+    "label": "low",
     "status": "available",
     "drivers": [
       "17 detections provide a usable local record.",
@@ -324,6 +324,7 @@
       "Brightest-to-median magnitude delta is substantial (0.52 mag)."
     ],
     "cautions": [
+      "Only 0 of 3 core evidence checks are available. Limited confidence caps the score at 2/10.",
       "Feature summary status is insufficient_data.",
       "Gaussian bump comparator status is insufficient_data.",
       "Variability texture status is insufficient_data.",
@@ -360,6 +361,9 @@
       "variability_texture_status": "insufficient_data",
       "variability_behavior_hint": null,
       "feature_summary_status": "insufficient_data",
+      "evidence_checks_available": 0,
+      "evidence_checks_total": 3,
+      "confidence_tier": "limited",
       "sncosmo_template_probe_status": "missing_required_context",
       "cross_survey_context_status": "not_requested",
       "tensor_manifest_available": true,

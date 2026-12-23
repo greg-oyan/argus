@@ -80,22 +80,11 @@ a { color: #174ea6; text-underline-offset: 0.18em; }
 .links a { font-weight: 700; }
 footer { color: #5e6a78; font-size: 0.9rem; margin-top: 28px; }
 </style>
-<link rel="canonical" href="https://greg-oyan.github.io/argus/examples/">
-<meta name="author" content="Greg Oyan">
-<meta name="description" content="Greg Oyan built a Python pipeline and a React workstation that turn public sky-survey observations into case files for review.">
-<meta property="og:title" content="Argus Case-File Index">
-<meta property="og:description" content="Greg Oyan built a Python pipeline and a React workstation that turn public sky-survey observations into case files for review.">
-<meta property="og:url" content="https://greg-oyan.github.io/argus/examples/">
-<meta property="og:type" content="website">
-<meta name="twitter:card" content="summary">
-<meta name="twitter:title" content="Argus Case-File Index">
-<meta name="twitter:description" content="Greg Oyan built a Python pipeline and a React workstation that turn public sky-survey observations into case files for review.">
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebPage","name":"Argus Case-File Index","description":"Greg Oyan built a Python pipeline and a React workstation that turn public sky-survey observations into case files for review.","about":"https://github.com/greg-oyan/argus","creator":{"@type":"Person","@id":"https://greg-oyan.github.io/#person","name":"Greg Oyan","url":"https://greg-oyan.github.io/"},"url":"https://greg-oyan.github.io/argus/examples/"}</script>
 </head>
 <body>
 <main>
 <header>
-<h1>Argus Case-File Index</h1><small style="display:block;font:12px/1.5 system-ui;margin:4px 0">Built by <a href="https://greg-oyan.github.io/" style="color:inherit">Greg Oyan</a></small><details><summary>About this project</summary><p>Greg Oyan built a Python pipeline and a React workstation that turn public sky-survey observations into case files for review.</p></details>
+<h1>Argus Case-File Index</h1>
 <p class="lede">A static review queue of generated case files. This mini-feed sorts existing evidence packages by a transparent review-priority heuristic and links to their artifacts. The <code>anomaly_assessment</code> field is shown as evidence triage, not an object-identity claim.</p>
 <span class="count">6 case files available.</span>
 </header>
@@ -108,14 +97,21 @@ footer { color: #5e6a78; font-size: 0.9rem; margin-top: 28px; }
 <li>Both g and r observations are present for cross-band review.</li></ul>
 <p class="priority-caveat">This deterministic assessment supports review triage only. It is not a classification, model verdict, or claim about physical identity.</p>
 </div><div class="priority">
-<p><strong>Review priority:</strong> <span class="priority-level level-high">high</span> <span class="priority-score">9/10</span></p>
+<p><strong>Review priority:</strong> <span class="priority-level level-high">high</span> <span class="priority-score">10/10</span></p>
 <p class="priority-caveat">Review priority is a queue sorting heuristic; it orders entries for inspection and is not a model result.</p>
-<ul><li>Gaussian bump comparator indicates the single smooth bump is not a clean fit.</li>
-<li>Variability texture suggests repeated or irregular behavior.</li>
-<li>Standard descriptive features were computed.</li>
-<li>Template-family probe is limited by missing required context.</li>
-<li>Cross-survey context was not requested.</li>
-<li>A recommended next check is recorded for human review.</li></ul>
+<ul><li>147 detections provide a relatively dense local record.</li>
+<li>Coverage spans 2840 days, enough to inspect long-baseline behavior.</li>
+<li>Both g and r observations are present for cross-band review.</li>
+<li>The largest observed per-band magnitude range is wide (1.10 mag).</li>
+<li>Median g/r magnitudes differ enough to merit cross-band inspection (1.55 mag).</li>
+<li>Standard descriptive light-curve features were computed.</li>
+<li>Feature amplitude implies a wide observed range (1.10 mag).</li>
+<li>Feature scatter is high for this detection set (0.26 mag).</li>
+<li>Gaussian bump fit leaves elevated residual structure (reduced chi-squared about 2.4).</li>
+<li>Largest Gaussian residual is 0.81 mag.</li>
+<li>Variability texture shows repeated or irregular directional changes.</li>
+<li>Variability texture scatter is materially larger than typical reported errors.</li>
+<li>Tensor mask diagnostics are available (92% bins masked).</li></ul>
 <p class="priority-caveat">Review priority is a queue sorting heuristic. It orders the review queue for inspection; it is not a model score or object-identity claim.</p>
 </div><div class="statuses"><span class="status"><strong>Gaussian:</strong> fitted_baseline</span>
 <span class="status"><strong>Variability:</strong> computed</span>
@@ -130,13 +126,16 @@ footer { color: #5e6a78; font-size: 0.9rem; margin-top: 28px; }
 <li>Both g and r observations are present for cross-band review.</li></ul>
 <p class="priority-caveat">This deterministic assessment supports review triage only. It is not a classification, model verdict, or claim about physical identity.</p>
 </div><div class="priority">
-<p><strong>Review priority:</strong> <span class="priority-level level-high">high</span> <span class="priority-score">7/10</span></p>
+<p><strong>Review priority:</strong> <span class="priority-level level-high">high</span> <span class="priority-score">8/10</span></p>
 <p class="priority-caveat">Review priority is a queue sorting heuristic; it orders entries for inspection and is not a model result.</p>
-<ul><li>Gaussian bump comparator indicates the single smooth bump is not a clean fit.</li>
-<li>Standard descriptive features were computed.</li>
-<li>Template-family probe is limited by missing required context.</li>
-<li>Cross-survey context was not requested.</li>
-<li>A recommended next check is recorded for human review.</li></ul>
+<ul><li>19 detections provide a usable local record.</li>
+<li>Coverage spans 2897 days, enough to inspect long-baseline behavior.</li>
+<li>Both g and r observations are present for cross-band review.</li>
+<li>The largest observed per-band magnitude range is moderate (0.49 mag).</li>
+<li>Median g/r magnitudes differ enough to merit cross-band inspection (1.52 mag).</li>
+<li>Standard descriptive light-curve features were computed.</li>
+<li>Gaussian bump fit leaves elevated residual structure (reduced chi-squared about 2.2).</li>
+<li>Tensor mask diagnostics are available (89% bins masked).</li></ul>
 <p class="priority-caveat">Review priority is a queue sorting heuristic. It orders the review queue for inspection; it is not a model score or object-identity claim.</p>
 </div><div class="statuses"><span class="status"><strong>Gaussian:</strong> fitted_baseline</span>
 <span class="status"><strong>Variability:</strong> computed</span>
@@ -151,12 +150,13 @@ footer { color: #5e6a78; font-size: 0.9rem; margin-top: 28px; }
 <li>Both g and r observations are present for cross-band review.</li></ul>
 <p class="priority-caveat">This deterministic assessment supports review triage only. It is not a classification, model verdict, or claim about physical identity.</p>
 </div><div class="priority">
-<p><strong>Review priority:</strong> <span class="priority-level level-medium">medium</span> <span class="priority-score">4/10</span></p>
+<p><strong>Review priority:</strong> <span class="priority-level level-medium">medium</span> <span class="priority-score">5/10</span></p>
 <p class="priority-caveat">Review priority is a queue sorting heuristic; it orders entries for inspection and is not a model result.</p>
-<ul><li>Standard descriptive features were computed.</li>
-<li>Template-family probe is limited by missing required context.</li>
-<li>Cross-survey context was not requested.</li>
-<li>A recommended next check is recorded for human review.</li></ul>
+<ul><li>10 detections provide a usable local record.</li>
+<li>Coverage spans 2917 days, enough to inspect long-baseline behavior.</li>
+<li>Both g and r observations are present for cross-band review.</li>
+<li>Standard descriptive light-curve features were computed.</li>
+<li>Tensor mask diagnostics are available (87% bins masked).</li></ul>
 <p class="priority-caveat">Review priority is a queue sorting heuristic. It orders the review queue for inspection; it is not a model score or object-identity claim.</p>
 </div><div class="statuses"><span class="status"><strong>Gaussian:</strong> fitted_baseline</span>
 <span class="status"><strong>Variability:</strong> computed</span>
@@ -164,17 +164,17 @@ footer { color: #5e6a78; font-size: 0.9rem; margin-top: 28px; }
 <span class="status"><strong>sncosmo:</strong> missing_required_context</span>
 <span class="status"><strong>Catalog context:</strong> not_requested</span></div><p><strong>Top next check:</strong> Run the optional cross-survey context check at RA=284.45227, Dec=9.60622 if network access and optional dependencies are available.</p><p class="links"><a href="ZTF18aaxddtg/ZTF18aaxddtg.casefile.html">HTML</a> <a href="ZTF18aaxddtg/ZTF18aaxddtg.casefile.md">Markdown</a> <a href="ZTF18aaxddtg/ZTF18aaxddtg.casefile.json">JSON</a> <a href="ZTF18aaxddtg/ZTF18aaxddtg.lightcurve.png">Light curve</a> <a href="ZTF18aaxddtg/ZTF18aaxddtg.residuals.png">Residuals</a></p></article>
 <article class="case-card"><h2>ZTF17aabblzo </h2><p class="headline">Evidence is limited by available comparator context</p><p>Some evidence layers are missing, failed, or limited by the available local detections. The case file supports cautious review rather than a firm conclusion.</p><p class="muted">3 detections, 246 non-detections in g, r; span 2865.02 days</p><div class="assessment">
-<p><strong>Evidence triage:</strong> <span class="assessment-label">medium</span> <span class="assessment-score">3/10</span> <span class="muted">(available)</span></p>
+<p><strong>Evidence triage:</strong> <span class="assessment-label">low</span> <span class="assessment-score">2/10</span> <span class="muted">(available)</span></p>
 <p class="priority-caveat">anomaly_assessment is an evidence triage summary inside this case file. It summarizes available signals for review; it is not an object-identity claim.</p>
 <ul><li>Coverage spans 2865 days, enough to inspect long-baseline behavior.</li>
 <li>Both g and r observations are present for cross-band review.</li></ul>
 <p class="priority-caveat">This deterministic assessment supports review triage only. It is not a classification, model verdict, or claim about physical identity.</p>
 </div><div class="priority">
-<p><strong>Review priority:</strong> <span class="priority-level level-medium">medium</span> <span class="priority-score">3/10</span></p>
+<p><strong>Review priority:</strong> <span class="priority-level level-low">low</span> <span class="priority-score">2/10</span></p>
 <p class="priority-caveat">Review priority is a queue sorting heuristic; it orders entries for inspection and is not a model result.</p>
-<ul><li>Template-family probe is limited by insufficient usable data.</li>
-<li>Cross-survey context was not requested.</li>
-<li>A recommended next check is recorded for human review.</li></ul>
+<ul><li>Coverage spans 2865 days, enough to inspect long-baseline behavior.</li>
+<li>Both g and r observations are present for cross-band review.</li>
+<li>Only 0 of 3 core evidence checks are available. Limited confidence caps the score at 2/10.</li></ul>
 <p class="priority-caveat">Review priority is a queue sorting heuristic. It orders the review queue for inspection; it is not a model score or object-identity claim.</p>
 </div><div class="statuses"><span class="status"><strong>Gaussian:</strong> insufficient_data</span>
 <span class="status"><strong>Variability:</strong> insufficient_data</span>
@@ -182,18 +182,22 @@ footer { color: #5e6a78; font-size: 0.9rem; margin-top: 28px; }
 <span class="status"><strong>sncosmo:</strong> insufficient_data</span>
 <span class="status"><strong>Catalog context:</strong> not_requested</span></div><p><strong>Top next check:</strong> Run the optional cross-survey context check at RA=12.50755, Dec=42.65244 if network access and optional dependencies are available.</p><p class="links"><a href="ZTF17aabblzo/ZTF17aabblzo.casefile.html">HTML</a> <a href="ZTF17aabblzo/ZTF17aabblzo.casefile.md">Markdown</a> <a href="ZTF17aabblzo/ZTF17aabblzo.casefile.json">JSON</a> <a href="ZTF17aabblzo/ZTF17aabblzo.lightcurve.png">Light curve</a></p></article>
 <article class="case-card"><h2>ZTF18abdtfcl </h2><p class="headline">Evidence is limited by available comparator context</p><p>Some evidence layers are missing, failed, or limited by the available local detections. The case file supports cautious review rather than a firm conclusion.</p><p class="muted">17 detections, 174 non-detections in g, r; span 2503.07 days</p><div class="assessment">
-<p><strong>Evidence triage:</strong> <span class="assessment-label">high</span> <span class="assessment-score">7/10</span> <span class="muted">(available)</span></p>
+<p><strong>Evidence triage:</strong> <span class="assessment-label">low</span> <span class="assessment-score">2/10</span> <span class="muted">(available)</span></p>
 <p class="priority-caveat">anomaly_assessment is an evidence triage summary inside this case file. It summarizes available signals for review; it is not an object-identity claim.</p>
 <ul><li>17 detections provide a usable local record.</li>
 <li>Coverage spans 2503 days, enough to inspect long-baseline behavior.</li>
 <li>Both g and r observations are present for cross-band review.</li></ul>
 <p class="priority-caveat">This deterministic assessment supports review triage only. It is not a classification, model verdict, or claim about physical identity.</p>
 </div><div class="priority">
-<p><strong>Review priority:</strong> <span class="priority-level level-medium">medium</span> <span class="priority-score">3/10</span></p>
+<p><strong>Review priority:</strong> <span class="priority-level level-low">low</span> <span class="priority-score">2/10</span></p>
 <p class="priority-caveat">Review priority is a queue sorting heuristic; it orders entries for inspection and is not a model result.</p>
-<ul><li>Template-family probe is limited by missing required context.</li>
-<li>Cross-survey context was not requested.</li>
-<li>A recommended next check is recorded for human review.</li></ul>
+<ul><li>17 detections provide a usable local record.</li>
+<li>Coverage spans 2503 days, enough to inspect long-baseline behavior.</li>
+<li>Both g and r observations are present for cross-band review.</li>
+<li>The largest observed per-band magnitude range is moderate (0.89 mag).</li>
+<li>Median g/r magnitudes differ enough to merit cross-band inspection (1.57 mag).</li>
+<li>Brightest-to-median magnitude delta is substantial (0.52 mag).</li>
+<li>Only 0 of 3 core evidence checks are available. Limited confidence caps the score at 2/10.</li></ul>
 <p class="priority-caveat">Review priority is a queue sorting heuristic. It orders the review queue for inspection; it is not a model score or object-identity claim.</p>
 </div><div class="statuses"><span class="status"><strong>Gaussian:</strong> insufficient_data</span>
 <span class="status"><strong>Variability:</strong> insufficient_data</span>
@@ -206,11 +210,10 @@ footer { color: #5e6a78; font-size: 0.9rem; margin-top: 28px; }
 <ul><li>Only 2 usable detection(s) are present, below the minimum for a stable review assessment.</li></ul>
 <p class="priority-caveat">This deterministic assessment supports review triage only. It is not a classification, model verdict, or claim about physical identity.</p>
 </div><div class="priority">
-<p><strong>Review priority:</strong> <span class="priority-level level-medium">medium</span> <span class="priority-score">3/10</span></p>
+<p><strong>Review priority:</strong> <span class="priority-level level-low">low</span> <span class="priority-score">0/10</span></p>
 <p class="priority-caveat">Review priority is a queue sorting heuristic; it orders entries for inspection and is not a model result.</p>
-<ul><li>Template-family probe is limited by insufficient usable data.</li>
-<li>Cross-survey context was not requested.</li>
-<li>A recommended next check is recorded for human review.</li></ul>
+<ul><li>Only 2 usable detection(s) are present, below the minimum for a stable review assessment.</li>
+<li>Only 0 of 3 core evidence checks are available. Limited confidence caps the score at 2/10.</li></ul>
 <p class="priority-caveat">Review priority is a queue sorting heuristic. It orders the review queue for inspection; it is not a model score or object-identity claim.</p>
 </div><div class="statuses"><span class="status"><strong>Gaussian:</strong> insufficient_data</span>
 <span class="status"><strong>Variability:</strong> insufficient_data</span>

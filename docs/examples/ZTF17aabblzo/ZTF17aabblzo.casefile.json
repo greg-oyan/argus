@@ -225,14 +225,15 @@
     "feature_quality_notes": []
   },
   "anomaly_assessment": {
-    "score": 3,
-    "label": "medium",
+    "score": 2,
+    "label": "low",
     "status": "available",
     "drivers": [
       "Coverage spans 2865 days, enough to inspect long-baseline behavior.",
       "Both g and r observations are present for cross-band review."
     ],
     "cautions": [
+      "Only 0 of 3 core evidence checks are available. Limited confidence caps the score at 2/10.",
       "Only 3 detections are available, so sparse sampling limits confidence.",
       "Feature summary status is insufficient_data.",
       "Gaussian bump comparator status is insufficient_data.",
@@ -270,6 +271,9 @@
       "variability_texture_status": "insufficient_data",
       "variability_behavior_hint": null,
       "feature_summary_status": "insufficient_data",
+      "evidence_checks_available": 0,
+      "evidence_checks_total": 3,
+      "confidence_tier": "limited",
       "sncosmo_template_probe_status": "insufficient_data",
       "cross_survey_context_status": "not_requested",
       "tensor_manifest_available": true,

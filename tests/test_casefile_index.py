@@ -118,10 +118,11 @@ def _write_low_priority_case(root: Path, *, oid: str = "ZTFlow") -> Path:
 def test_review_priority_score_level_and_reasons():
     priority = compute_review_priority(_case_data())
 
-    assert priority["score"] == 9
+    assert priority["score"] == 8
     assert priority["level"] == "high"
-    assert "not a clean fit" in priority["reasons"][0]
-    assert "repeated or irregular behavior" in priority["reasons"][1]
+    assert "Coverage spans" in priority["reasons"][0]
+    assert "Gaussian bump residual scale is high" in priority["reasons"][1]
+    assert priority["source"] == "anomaly_assessment"
     assert "queue sorting heuristic" in priority["caveat"]
 
 
@@ -132,6 +133,34 @@ def test_review_priority_level_mapping():
     assert review_priority_level(5) == "medium"
     assert review_priority_level(6) == "high"
     assert review_priority_level(10) == "high"
+
+
+def test_review_priority_uses_capped_assessment_and_maps_unknown_to_low():
+    case = _case_data()
+    assessment = case["anomaly_assessment"]
+    assessment.update(
+        score=0, label="unknown", status="insufficient_data",
+        input_summary={"confidence_tier": "limited"}, cautions=["Limited evidence caps the score."],
+    )
+    priority = compute_review_priority(case)
+    assert priority["score"] == 0
+    assert priority["level"] == "low"
+    assert priority["reasons"] == assessment["drivers"] + assessment["cautions"]
+
+
+def test_legacy_priority_excludes_points_for_missing_context():
+    case = _case_data()
+    case["anomaly_assessment"]["status"] = "missing"
+    priority = compute_review_priority(case)
+    assert priority["score"] == 7
+    assert "not a clean fit" in priority["reasons"][0]
+    assert "repeated or irregular behavior" in priority["reasons"][1]
+    assert all("context" not in reason.lower() for reason in priority["reasons"])
+    case.pop("feature_summary")
+    assert compute_review_priority(case)["level"] == "medium"
+    case.pop("anomaly_assessment")
+    case["model_comparisons"] = [case["model_comparisons"][0]]
+    assert compute_review_priority(case)["level"] == "low"
 
 
 def test_index_entry_extraction_from_full_case_file(tmp_path):
@@ -153,7 +182,7 @@ def test_index_entry_extraction_from_full_case_file(tmp_path):
     assert entry["anomaly_assessment"]["score"] == 8
     assert entry["anomaly_assessment"]["label"] == "high"
     assert entry["anomaly_assessment"]["drivers"]
-    assert entry["review_priority"]["score"] == 9
+    assert entry["review_priority"]["score"] == 8
     assert entry["review_priority"]["level"] == "high"
     assert entry["top_recommended_next_check"] == "Inspect residual structure visually."
 
@@ -238,8 +267,28 @@ def test_index_handles_zero_case_files(tmp_path):
 
     assert index["case_count"] == 0
     assert index["entries"] == []
+    assert index["last_successful_run"] == index["generated_at"]
+    assert index["pipeline_funnel"] == {
+        "alerts_seen": None, "objects_examined": None, "cases_built": 0,
+        "cases_worth_a_look": 0, "source_survey": None,
+    }
     assert "0 case files available." in html
     assert "No Argus case-file JSON files were found" in html
+
+
+def test_index_funnel_uses_supplied_counts_and_last_success(tmp_path):
+    _write_case_bundle(tmp_path)
+    _write_low_priority_case(tmp_path)
+    timestamp = "2026-05-20T00:00:00+00:00"
+    index = build_casefile_index(
+        tmp_path, generated_at="2026-05-21T00:00:00+00:00", last_successful_run=timestamp,
+        pipeline_funnel={"alerts_seen": 0, "objects_examined": 8, "source_survey": "ztf"},
+    )
+    assert index["last_successful_run"] == timestamp
+    assert index["pipeline_funnel"] == {
+        "alerts_seen": 0, "objects_examined": 8, "cases_built": 2,
+        "cases_worth_a_look": 1, "source_survey": "ztf",
+    }
 
 
 def test_index_json_and_html_writers(tmp_path):

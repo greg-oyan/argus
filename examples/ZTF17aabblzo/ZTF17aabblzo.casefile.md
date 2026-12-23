@@ -105,8 +105,8 @@ Any external labels shown here are metadata only, not Argus conclusions.
 `anomaly_assessment` is an evidence triage summary inside this case file. It summarizes available signals for review; it is not an object-identity claim.
 
 - **Status:** available
-- **Score:** 3
-- **Label:** medium
+- **Score:** 2
+- **Label:** low
 
 ### Drivers
 
@@ -115,6 +115,7 @@ Any external labels shown here are metadata only, not Argus conclusions.
 
 ### Cautions
 
+- Only 0 of 3 core evidence checks are available. Limited confidence caps the score at 2/10.
 - Only 3 detections are available, so sparse sampling limits confidence.
 - Feature summary status is insufficient_data.
 - Gaussian bump comparator status is insufficient_data.
@@ -128,9 +129,12 @@ Any external labels shown here are metadata only, not Argus conclusions.
 
 - **bands_present:** ["g", "r"]
 - **brightest_to_median_delta_mag:** {"g": 0.077281499999998, "r": 0.0}
+- **confidence_tier:** limited
 - **cross_survey_context_status:** not_requested
 - **data_sources:** ["parquet_detections", "raw_lightcurve_json", "tensor_manifest"]
 - **dual_band_median_difference_mag:** 0.248438
+- **evidence_checks_available:** 0
+- **evidence_checks_total:** 3
 - **feature_summary_status:** insufficient_data
 - **gaussian_status:** insufficient_data
 - **max_brightest_to_median_delta_mag:** 0.0772815

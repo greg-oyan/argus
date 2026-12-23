@@ -228,27 +228,28 @@ def _variability_priority_reason(case_data: dict[str, Any]) -> str | None:
     return None
 
 
-def _template_probe_reason(status: str) -> str | None:
-    messages = {
-        "missing_required_context": "Template-family probe is limited by missing required context.",
-        "template_unavailable": "Template-family probe is limited by unavailable offline template data.",
-        "fit_failed": "Template-family probe was attempted but did not produce a usable fit.",
-        "dependency_unavailable": "Template-family probe is limited because an optional dependency is unavailable.",
-        "insufficient_data": "Template-family probe is limited by insufficient usable data.",
-    }
-    return messages.get(status)
-
-
-def _cross_survey_reason(status: str) -> str | None:
-    messages = {
-        "not_requested": "Cross-survey context was not requested.",
-        "dependency_unavailable": "Cross-survey context is limited because an optional dependency is unavailable.",
-    }
-    return messages.get(status)
-
-
 def compute_review_priority(case_data: dict[str, Any]) -> dict[str, Any]:
-    """Compute a transparent review-priority heuristic from existing fields."""
+    """Use the assessment for queue priority, or fall back for legacy cases."""
+    assessment = _as_dict(case_data.get("anomaly_assessment"))
+    label = assessment.get("label")
+    if (
+        assessment.get("status") != "missing"
+        and isinstance(assessment.get("score"), int)
+        and label in ("low", "medium", "high", "unknown")
+    ):
+        reasons = _as_list(assessment.get("drivers")).copy()
+        cautions = _as_list(assessment.get("cautions"))
+        inputs = _as_dict(assessment.get("input_summary"))
+        if inputs.get("confidence_tier") in ("partial", "limited") and cautions:
+            reasons.append(cautions[0])
+        return {
+            "score": assessment["score"],
+            "level": "low" if label == "unknown" else label,
+            "reasons": reasons,
+            "source": "anomaly_assessment",
+            "caveat": REVIEW_PRIORITY_CAVEAT,
+        }
+
     score = 0
     reasons: list[str] = []
 
@@ -267,25 +268,21 @@ def compute_review_priority(case_data: dict[str, Any]) -> dict[str, Any]:
         score += 1
         reasons.append("Standard descriptive features were computed.")
 
-    sncosmo_status = _model_status(case_data, "sncosmo_template_probe")
-    template_reason = _template_probe_reason(sncosmo_status)
-    if template_reason:
-        score += 1
-        reasons.append(template_reason)
-
-    cross_survey_context = _as_dict(case_data.get("cross_survey_context"))
-    cross_survey_status = str(cross_survey_context.get("status") or "missing")
-    cross_reason = _cross_survey_reason(cross_survey_status)
-    if cross_reason:
-        score += 1
-        reasons.append(cross_reason)
-
     recommended = _as_list(case_data.get("recommended_next_checks"))
     if recommended:
         score += 1
         reasons.append("A recommended next check is recorded for human review.")
 
-    score = max(0, min(10, score))
+    checks_available = sum((
+        feature_summary.get("status") == "computed",
+        _model_status(case_data, "gaussian_bump") == "fitted_baseline",
+        _model_status(case_data, "variability_texture") == "computed",
+    ))
+    uncapped_score = score
+    score = max(0, min(10 if checks_available == 3 else 5 if checks_available == 2 else 2,
+                       score - (checks_available == 2)))
+    if score < uncapped_score:
+        reasons.append(f"Only {checks_available} of 3 core evidence checks are available.")
     if not reasons:
         reasons.append("No review-priority signals were available from the indexable fields.")
     return {
@@ -369,6 +366,8 @@ def build_casefile_index(
     *,
     output_dir: Path | str | None = None,
     generated_at: str | None = None,
+    pipeline_funnel: dict[str, Any] | None = None,
+    last_successful_run: str | None = None,
 ) -> dict[str, Any]:
     """Build a static index document from existing case-file JSON files."""
     root = Path(casefile_dir)
@@ -388,9 +387,21 @@ def build_casefile_index(
             str(entry.get("oid") or ""),
         )
     )
+    timestamp = generated_at or _utc_now()
+    funnel = pipeline_funnel or {}
     return {
         "index_version": INDEX_VERSION,
-        "generated_at": generated_at or _utc_now(),
+        "generated_at": timestamp,
+        "last_successful_run": last_successful_run or timestamp,
+        "pipeline_funnel": {
+            "alerts_seen": funnel.get("alerts_seen"),
+            "objects_examined": funnel.get("objects_examined"),
+            "cases_built": funnel.get("cases_built", len(entries)),
+            "cases_worth_a_look": funnel.get("cases_worth_a_look", sum(
+                entry["review_priority"]["level"] in ("medium", "high") for entry in entries
+            )),
+            "source_survey": funnel.get("source_survey"),
+        },
         "casefile_dir": _posix_path(root),
         "case_count": len(entries),
         "sort_order": "review_priority_desc_then_oid",

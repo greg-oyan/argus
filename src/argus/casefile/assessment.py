@@ -161,6 +161,19 @@ def build_anomaly_assessment(
     variability = _find_comparison(model_comparisons, "variability_texture")
     sncosmo = _find_comparison(model_comparisons, "sncosmo_template_probe")
     variability_metrics = _field(variability, "fit_metrics") or {}
+    feature_status = _field(feature_summary, "status", "missing")
+    gaussian_status = _field(gaussian, "status", "missing")
+    variability_status = _field(variability, "status", "missing")
+    checks_available = sum((
+        feature_status == "computed",
+        gaussian_status == "fitted_baseline",
+        variability_status == "computed",
+    ))
+    confidence_tier, score_cap, confidence_penalty = (
+        ("full", 10, 0) if checks_available == 3 else
+        ("partial", 5, 1) if checks_available == 2 else
+        ("limited", 2, 0)
+    )
 
     input_summary: dict[str, Any] = {
         "observation_count": n_detections,
@@ -173,13 +186,16 @@ def build_anomaly_assessment(
         "brightest_to_median_delta_mag": brightest_to_median,
         "max_brightest_to_median_delta_mag": max_brightest_to_median,
         "dual_band_median_difference_mag": dual_band_median_difference,
-        "gaussian_status": _field(gaussian, "status", "missing"),
-        "variability_texture_status": _field(variability, "status", "missing"),
+        "gaussian_status": gaussian_status,
+        "variability_texture_status": variability_status,
         "variability_behavior_hint": (
             variability_metrics.get("behavior_hint")
             if isinstance(variability_metrics, dict) else None
         ),
-        "feature_summary_status": _field(feature_summary, "status", "missing"),
+        "feature_summary_status": feature_status,
+        "evidence_checks_available": checks_available,
+        "evidence_checks_total": 3,
+        "confidence_tier": confidence_tier,
         "sncosmo_template_probe_status": _field(sncosmo, "status", "missing"),
         "cross_survey_context_status": _field(cross_survey_context, "status", "missing"),
     }
@@ -187,6 +203,12 @@ def build_anomaly_assessment(
 
     drivers: list[str] = []
     cautions: list[str] = []
+    if checks_available < 3:
+        penalty = " and applies a 1-point penalty" if confidence_penalty else ""
+        cautions.append(
+            f"Only {checks_available} of 3 core evidence checks are available. "
+            f"{confidence_tier.capitalize()} confidence caps the score at {score_cap}/10{penalty}."
+        )
 
     if light_curve_summary is None or n_detections < 3:
         drivers.append(
@@ -229,7 +251,10 @@ def build_anomaly_assessment(
 
     if len(set(bands)) >= 2:
         score += 1
-        drivers.append("Both g and r observations are present for cross-band review.")
+        drivers.append(
+            "Both g and r observations are present for cross-band review."
+            if {"g", "r"}.issubset(bands) else "Multiple bands are present for cross-band review."
+        )
     else:
         cautions.append("Only one observed filter is present in the local case-file summary.")
 
@@ -255,7 +280,6 @@ def build_anomaly_assessment(
             f"({max_brightest_to_median:.2f} mag)."
         )
 
-    feature_status = _field(feature_summary, "status")
     if feature_status == "computed":
         score += 1
         drivers.append("Standard descriptive light-curve features were computed.")
@@ -272,7 +296,6 @@ def build_anomaly_assessment(
     elif feature_status in {"insufficient_data", "dependency_unavailable", "failed"}:
         cautions.append(f"Feature summary status is {feature_status}.")
 
-    gaussian_status = _field(gaussian, "status")
     if gaussian_status == "fitted_baseline":
         redchi = _metric(gaussian, "reduced_chi2")
         largest = _metric(gaussian, "largest_abs_residual")
@@ -288,7 +311,6 @@ def build_anomaly_assessment(
     elif gaussian_status in {"insufficient_data", "failed_fit", "missing"}:
         cautions.append(f"Gaussian bump comparator status is {gaussian_status or 'missing'}.")
 
-    variability_status = _field(variability, "status")
     if variability_status == "computed" and isinstance(variability_metrics, dict):
         behavior = variability_metrics.get("behavior_hint")
         materially_larger = variability_metrics.get("variability_materially_larger_than_errors")
@@ -328,7 +350,7 @@ def build_anomaly_assessment(
     if not drivers:
         drivers.append("No strong review signals were available from the current local evidence.")
 
-    score = max(0, min(10, score))
+    score = max(0, min(score_cap, score - confidence_penalty))
     if ASSESSMENT_CAVEAT not in cautions:
         cautions.append(ASSESSMENT_CAVEAT)
 

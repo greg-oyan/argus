@@ -6,6 +6,7 @@ makes the rest trivially testable.
 """
 from __future__ import annotations
 import json
+from dataclasses import asdict
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Optional
@@ -29,12 +30,13 @@ from argus.compare.variability import (
     interpretation_from_variability_metrics,
     summarize_variability_texture,
 )
-from argus.config import CASEFILES_DIR, LIGHTCURVES_DIR, RAW_DIR, TENSORS_DIR
+from argus.config import CASEFILES_DIR, LIGHTCURVES_DIR, MIN_REAL_BOGUS, RAW_DIR, TENSORS_DIR
 from argus.context.cross_survey import (
     DEFAULT_CROSS_SURVEY_RADIUS_ARCSEC,
     build_cross_survey_context,
 )
 from argus.features.light_curve_features import extract_light_curve_features
+from argus.sources.schema import SurveyLightCurve
 
 # Limitations attached to every Phase 2C comparator — enforced in code so the
 # case file cannot ship a fit without these caveats.
@@ -54,6 +56,19 @@ _PHASE_2D_LIMITATIONS = (
     "Non-detections and forced photometry are not consumed by this comparator.",
     "Turning-point counts use simple rolling-median smoothing, so cadence, "
     "gaps, and noisy measurements can affect the result.",
+)
+
+_SURVEY_GAUSSIAN_LIMITATIONS = (
+    *_PHASE_2C_LIMITATIONS[:2],
+    "Only detections with usable magnitudes and errors are fitted. "
+    "Non-detections and forced photometry are not consumed by this comparator.",
+)
+
+_SURVEY_VARIABILITY_LIMITATIONS = (
+    _PHASE_2D_LIMITATIONS[0],
+    "Uses only r-band detections from the normalized light curve. "
+    "Non-detections and forced photometry are not consumed by this comparator.",
+    _PHASE_2D_LIMITATIONS[2],
 )
 
 _FID_TO_BAND = {1: "g", 2: "r"}
@@ -89,6 +104,7 @@ def _extract_classification(obj_rows: pd.DataFrame) -> Optional[dict]:
 
 def _build_gaussian_bump_comparison(
     detections: pd.DataFrame, filter_name: str, fid: int,
+    *, ztf_quality_cut: bool = True,
 ) -> ModelComparison:
     """Fit (or honestly decline to fit) one Gaussian bump for one filter."""
     sub = detections[detections["fid"] == fid] if "fid" in detections.columns else detections.iloc[0:0]
@@ -99,7 +115,7 @@ def _build_gaussian_bump_comparison(
         name=name,
         model_type="gaussian_bump",
         filter_used=filter_name,
-        limitations=list(_PHASE_2C_LIMITATIONS),
+        limitations=list(_PHASE_2C_LIMITATIONS if ztf_quality_cut else _SURVEY_GAUSSIAN_LIMITATIONS),
     )
 
     if n < MIN_POINTS_FOR_FIT:
@@ -115,7 +131,7 @@ def _build_gaussian_bump_comparison(
             ],
             interpretation=(
                 f"No comparator was fit in {filter_name}-band: not enough "
-                "detections survive the quality cut."
+                + ("detections survive the quality cut." if ztf_quality_cut else "detections are usable.")
             ),
         )
 
@@ -193,6 +209,7 @@ def _build_gaussian_bump_comparison(
 
 def _build_variability_comparison(
     detections: pd.DataFrame, filter_name: str, fid: int,
+    *, ztf_quality_cut: bool = True,
 ) -> ModelComparison:
     """Compute descriptive repeated/irregular variability metrics for one filter."""
     sub = detections[detections["fid"] == fid] if "fid" in detections.columns else detections.iloc[0:0]
@@ -206,7 +223,7 @@ def _build_variability_comparison(
         model_type="variability_texture",
         filter_used=filter_name,
         parameters=None,
-        limitations=list(_PHASE_2D_LIMITATIONS),
+        limitations=list(_PHASE_2D_LIMITATIONS if ztf_quality_cut else _SURVEY_VARIABILITY_LIMITATIONS),
     )
 
     mjd = sub["mjd"].to_numpy(dtype=float) if "mjd" in sub.columns else []
@@ -262,7 +279,9 @@ def _build_variability_comparison(
     )
 
 
-def _build_model_comparisons(detections: pd.DataFrame) -> list[ModelComparison]:
+def _build_model_comparisons(
+    detections: pd.DataFrame, *, ztf_quality_cut: bool = True,
+) -> list[ModelComparison]:
     """Run the Phase 2C/2D comparator suite.
 
     Phase 2C fits a Gaussian bump on r-band detections. Phase 2D adds a
@@ -278,14 +297,19 @@ def _build_model_comparisons(detections: pd.DataFrame) -> list[ModelComparison]:
             parameters=None,
             fit_metrics={"n_points": 0},
             residual_summary=["No detections available in any filter."],
-            interpretation="No comparator was fit: no detections survive the quality cut.",
-            limitations=list(_PHASE_2C_LIMITATIONS),
+            interpretation=(
+                "No comparator was fit: no detections survive the quality cut." if ztf_quality_cut
+                else "No comparator was fit: no usable detections are present."
+            ),
+            limitations=list(_PHASE_2C_LIMITATIONS if ztf_quality_cut else _SURVEY_GAUSSIAN_LIMITATIONS),
         )
-        variability = _build_variability_comparison(pd.DataFrame(), "r", fid=2)
+        variability = _build_variability_comparison(
+            pd.DataFrame(), "r", fid=2, ztf_quality_cut=ztf_quality_cut,
+        )
         return [gaussian, variability]
     return [
-        _build_gaussian_bump_comparison(detections, "r", fid=2),
-        _build_variability_comparison(detections, "r", fid=2),
+        _build_gaussian_bump_comparison(detections, "r", fid=2, ztf_quality_cut=ztf_quality_cut),
+        _build_variability_comparison(detections, "r", fid=2, ztf_quality_cut=ztf_quality_cut),
     ]
 
 
@@ -329,7 +353,9 @@ def _extract_redshift_context(obj_rows: pd.DataFrame) -> tuple[Optional[float], 
     return None, None
 
 
-def _build_light_curve_points(detections: pd.DataFrame) -> list[LightCurvePoint]:
+def _build_light_curve_points(
+    detections: pd.DataFrame, bands: dict[int, str] = _FID_TO_BAND,
+) -> list[LightCurvePoint]:
     """Store observed point-level photometry for static demo plotting.
 
     This is a direct projection of local detections, not a new metric or model.
@@ -345,7 +371,7 @@ def _build_light_curve_points(detections: pd.DataFrame) -> list[LightCurvePoint]
         mag = _scalar_or_none(getattr(row, "magpsf", None))
         if mjd is None or fid is None or mag is None:
             continue
-        band = _FID_TO_BAND.get(int(fid))
+        band = bands.get(int(fid))
         if band is None:
             continue
         magerr = _scalar_or_none(getattr(row, "sigmapsf", None))
@@ -369,6 +395,7 @@ def build_casefile(
     tensors_dir: Path | None = None,
     include_cross_survey_context: bool = False,
     cross_survey_radius_arcsec: float = DEFAULT_CROSS_SURVEY_RADIUS_ARCSEC,
+    cache_dir: Path | None = None,
 ) -> CaseFile:
     """Assemble a CaseFile for `oid` from local files for `date`.
 
@@ -422,13 +449,73 @@ def build_casefile(
             f"{parquet_path}, {raw_lc_path}, {manifest_path}."
         )
 
-    summary = summarize_light_curve(detections, non_det)
-    light_curve_points = _build_light_curve_points(detections)
-    classification = _extract_classification(obj_rows)
-    coordinates = _extract_coordinates(obj_rows)
     redshift, redshift_source = _extract_redshift_context(obj_rows)
+    return _assemble_casefile(
+        oid, date, detections, non_det, available,
+        _extract_classification(obj_rows), _extract_coordinates(obj_rows),
+        redshift=redshift, redshift_source=redshift_source, tensor_manifest=tensor_manifest,
+        include_cross_survey_context=include_cross_survey_context,
+        cross_survey_radius_arcsec=cross_survey_radius_arcsec, cache_dir=cache_dir,
+    )
 
-    model_comps = _build_model_comparisons(detections)
+
+def build_casefile_from_survey(
+    lightcurve: SurveyLightCurve,
+    date: str,
+    *,
+    include_cross_survey_context: bool = False,
+    cross_survey_radius_arcsec: float = DEFAULT_CROSS_SURVEY_RADIUS_ARCSEC,
+    cache_dir: Path | None = None,
+) -> CaseFile:
+    """Build a case from normalized observations without consulting local Parquet."""
+    obj = lightcurve.obj
+    provenance = lightcurve.provenance or obj.provenance
+    bands = {1: "g", 2: "r", 3: "i", 4: "u", 5: "z", 6: "y"}
+    extra_bands = {point.band for point in lightcurve.detections} | {
+        point.band for point in lightcurve.non_detections
+    }
+    bands.update(enumerate(sorted(extra_bands - set(bands.values())), start=len(bands) + 1))
+    fids = {band: fid for fid, band in bands.items()}
+    detections = pd.DataFrame(
+        [(point.mjd, fids[point.band], point.mag, point.magerr) for point in lightcurve.detections
+         if obj.survey != "ztf" or point.quality_score is None or point.quality_score >= MIN_REAL_BOGUS],
+        columns=["mjd", "fid", "magpsf", "sigmapsf"],
+    )
+    non_det = pd.DataFrame(
+        [(point.mjd, fids[point.band], point.diffmaglim) for point in lightcurve.non_detections],
+        columns=["mjd", "fid", "diffmaglim"],
+    )
+    coordinates = (
+        {"ra": obj.ra, "dec": obj.dec, "ra_unit": "deg", "dec_unit": "deg"}
+        if obj.ra is not None and obj.dec is not None else None
+    )
+    return _assemble_casefile(
+        obj.oid, date, detections, non_det, ["survey_lightcurve"],
+        obj.classification_metadata, coordinates, bands=bands, survey=obj.survey,
+        provenance=asdict(provenance) if provenance is not None else None,
+        include_cross_survey_context=include_cross_survey_context,
+        cross_survey_radius_arcsec=cross_survey_radius_arcsec, cache_dir=cache_dir,
+    )
+
+
+def _assemble_casefile(
+    oid: str, date: str, detections: pd.DataFrame, non_det: pd.DataFrame,
+    available: list[str], classification: dict | None, coordinates: dict | None,
+    *,
+    bands: dict[int, str] = _FID_TO_BAND,
+    survey: str | None = None,
+    provenance: dict | None = None,
+    redshift: float | None = None,
+    redshift_source: str | None = None,
+    tensor_manifest: dict | None = None,
+    include_cross_survey_context: bool,
+    cross_survey_radius_arcsec: float,
+    cache_dir: Path | None,
+) -> CaseFile:
+    summary = summarize_light_curve(detections, non_det, bands=bands)
+    light_curve_points = _build_light_curve_points(detections, bands)
+
+    model_comps = _build_model_comparisons(detections, ztf_quality_cut=survey in (None, "ztf"))
     model_comps.append(
         build_sncosmo_template_probe(
             detections,
@@ -442,11 +529,15 @@ def build_casefile(
         coordinates,
         include=include_cross_survey_context,
         radius_arcsec=cross_survey_radius_arcsec,
+        cache_dir=cache_dir,
     )
-    evidence = evidence_notes(summary, classification)
-    candidates = candidate_explanations(summary, classification)
-    uncertainties = uncertainty_notes(summary, classification, available)
-    next_checks = recommended_next_checks(summary, classification, coordinates)
+    evidence = evidence_notes(summary, classification, survey=survey)
+    candidates = candidate_explanations(
+        summary, classification, broker=provenance.get("broker") if provenance else None,
+        normalized=survey is not None,
+    )
+    uncertainties = uncertainty_notes(summary, classification, available, normalized=survey is not None)
+    next_checks = recommended_next_checks(summary, classification, coordinates, survey=survey)
     anomaly_assessment = build_anomaly_assessment(
         light_curve_summary=summary,
         model_comparisons=model_comps,
@@ -489,6 +580,8 @@ def build_casefile(
         anomaly_assessment=anomaly_assessment,
         cross_survey_context=cross_survey_context,
         evidence_narrative=evidence_narrative,
+        source_survey=survey,
+        source_provenance=provenance,
     )
 
 

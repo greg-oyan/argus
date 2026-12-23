@@ -238,8 +238,8 @@ On Linux or macOS, activate with `source .venv/bin/activate` or run
 The `sncosmo` template-probe support and `astroquery` SIMBAD context lookup are
 optional. Base Argus works without them. When `sncosmo` is absent, the
 case-file probe records a non-fitted `dependency_unavailable` status when a fit
-would otherwise be attempted; when `astroquery` is absent, cross-survey context
-records `dependency_unavailable` only if the lookup was explicitly requested.
+would otherwise be attempted. When `astroquery` is absent, explicitly
+requested catalog checks use the standard-library SIMBAD TAP client.
 Install the science extra to enable the optional science integrations:
 
 ```bash
@@ -278,6 +278,21 @@ data/
 `data/` is gitignored — raw JSON is the canonical record, Parquet is a
 convenience layer. You can rebuild the Parquet from raw without re-hitting the
 API by calling `flatten_to_dataframe` + `write_parquet` directly.
+
+### Survey-neutral case inputs
+
+The existing local ZTF build path stays available. For new broker integrations,
+`argus.sources` normalizes ALeRCE ZTF history and ALeRCE Rubin/LSST responses
+into `SurveyLightCurve`, accepted by `build_casefile_from_survey`. It
+retains string object IDs, actual passbands, and broker/survey provenance.
+Rubin PSF difference flux is converted from nJy to an AB magnitude only for
+usable positive flux; forced photometry and non-detections aren't fitted by the
+current comparisons. The free Fink LSST REST adapter supports ID lookups;
+recent-object selection requires a configured Fink alert tag and is not a
+count of the full alert stream.
+
+The local ZTF history archive retains only selected objects under ignored
+`data/archive/ztf/`. See [provider terms and credit](docs/ztf-archive-terms.md).
 
 ## Build input tensors (Phase 2a)
 
@@ -591,6 +606,11 @@ The assessment records `score`, `label`, `status`, `drivers`, `cautions`,
 summarize evidence inside a case file; it is not a detector verdict, object
 identity, or physical interpretation.
 
+Confidence depends on three core checks: standardized features, a fitted
+Gaussian baseline, and computed variability texture. Two available checks
+subtract one point and cap the score at 5 (medium); one or no available checks
+cap it at 2 (low). All three are required for a high score.
+
 ## Cross-Survey Context (Phase 2H)
 
 Case files include `cross_survey_context`, an optional external catalog-context
@@ -605,8 +625,10 @@ block. Default runs do not query the internet and record:
 ```
 
 When `--include-cross-survey-context` is passed, Argus uses optional
-`astroquery` support from the `science` extra to query SIMBAD around the
-case-file coordinates. A nearby SIMBAD source is stored as external catalog
+`astroquery` or the standard-library TAP fallback to query SIMBAD around the
+case-file coordinates. Matches and no-matches are cached for 30 days by
+position and radius under `data/cache/catalog/`; failed lookups are not cached.
+A nearby SIMBAD source is stored as external catalog
 metadata only. It is not treated as an Argus classification, and a no-match or
 failed query is recorded as a limitation rather than a conclusion.
 
@@ -687,13 +709,11 @@ use POSIX-style relative links so the public artifacts are stable across local
 Windows and Linux/CI generation. The index does not recompute metrics, query
 external services, or decide object identity.
 
-Phase 2V adds a transparent `review_priority` block to each index entry. The
-score is a capped additive heuristic from existing evidence signals such as
-single-bump mismatch, repeated or irregular variability texture, computed
-features, limited template checks, and recorded next checks. It lives in the
-index layer and controls queue ordering. Review priority is a queue sorting
-heuristic; it is separate from `anomaly_assessment`, which summarizes evidence
-inside each generated case. Entries are sorted by review-priority score
+The index's `review_priority` uses the case's `anomaly_assessment` score and
+label, mapping an unknown label to low queue priority. Legacy cases without a
+usable assessment get a conservative fallback that does not reward missing
+context. Index JSON includes `last_successful_run` and a `pipeline_funnel`;
+unknown upstream alert and object counts remain null. Entries are sorted by review-priority score
 descending, then `oid` ascending for stable tiebreaks. This is a review aid for
 human inspection, not a model result or object-identity claim.
 
