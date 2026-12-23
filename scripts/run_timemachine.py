@@ -127,6 +127,12 @@ def render_report(manifest: FrozenManifest, results: dict) -> str:
     th, td {{ padding: .55rem .8rem; text-align: left; border-bottom: 1px solid #c6d0de; }}
     thead {{ background: #e5edf8; }} caption {{ text-align: left; padding: .65rem .8rem; }}
     details {{ margin: 2rem 0; }} summary {{ cursor: pointer; }}
+    @media (max-width: 600px) {{
+      h1 {{ font-size: 1.75rem; }} h2 {{ font-size: 1.375rem; }}
+      .summary-table table {{ font-size: .8125rem; }}
+      .summary-table th, .summary-table td {{ padding: .4rem .25rem; }}
+      .summary-table caption {{ padding: .5rem .625rem; }}
+    }}
   </style>
 </head>
 <body>
@@ -138,7 +144,7 @@ def render_report(manifest: FrozenManifest, results: dict) -> str:
   <p>Frozen at <time>{escape(manifest.frozen_at_utc)}</time>. Evaluated at
   <time>{escape(results["evaluated_at_utc"])}</time>. Catalog source: {citation}.</p>
   <h2>Cohort coverage</h2>
-  <div class="table" tabindex="0" role="region" aria-label="Cohort coverage table">
+  <div class="table summary-table" tabindex="0" role="region" aria-label="Cohort coverage table">
   <table>
     <caption>Coverage requires a fetched light curve and at least {config.argus_min_detections} usable detections by the cutoff.</caption>
     <thead><tr><th scope="col">Cohort</th><th scope="col">Frozen</th><th scope="col">Fetched</th>
@@ -146,12 +152,13 @@ def render_report(manifest: FrozenManifest, results: dict) -> str:
     <tbody>{"".join(coverage)}</tbody>
   </table></div>
   <h2>Comparison</h2>
-  <div class="table" tabindex="0" role="region" aria-label="Replay comparison table">
+  <div class="table summary-table" tabindex="0" role="region" aria-label="Replay comparison table">
   <table>
-    <caption>Metrics use covered objects and count a flag at any replay checkpoint.</caption>
-    <thead><tr><th scope="col">Method</th><th scope="col">Unusual recall</th>
-      <th scope="col">Ordinary false-positive rate</th><th scope="col">Precision</th>
-      <th scope="col">Median days before peak for flagged unusual objects</th></tr></thead>
+    <caption>Flags count at any replay checkpoint for covered objects. Recall is for unusual objects;
+    false-positive rate is for ordinary controls. Lead time is median days before peak for flagged unusual objects.</caption>
+    <thead><tr><th scope="col">Method</th><th scope="col">Recall</th>
+      <th scope="col">False-positive rate</th><th scope="col">Precision</th>
+      <th scope="col">Lead time (days)</th></tr></thead>
     <tbody>{"".join(comparison)}</tbody>
   </table></div>
   <h2>Method and limitations</h2>

@@ -61,6 +61,17 @@ test("landing and review pages show accessible funnel data and handle an unavail
   await expectPipelineFunnel(page, "Not yet recorded");
   await expect(page.getByRole("region", { name: "Pipeline Funnel" }).locator("dd")).toHaveText(["—", "—", "—", "—"]);
 });
+
+test("the landing page links to an accessible benchmark report", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("link", { name: "Time-Machine Benchmark" }).click();
+  await expect(page).toHaveURL(/\/timemachine\/index\.html$/);
+  await expect(page.getByRole("heading", { name: "Argus time machine" })).toBeVisible();
+  await expect(page.getByRole("rowheader", { name: "Simple amplitude baseline" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Download results JSON" })).toHaveAttribute("href", "results.json");
+  await expectNoSeriousAxeViolations(page);
+});
+
 test("the case list works from the keyboard without sky imagery", async ({ page }) => {
   await page.route("https://aladin.cds.unistra.fr/**", (route) => route.abort());
   await page.goto("/workstation/");
