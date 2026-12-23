@@ -1,4 +1,5 @@
 from datetime import datetime, timezone
+import json
 from pathlib import Path
 from unittest.mock import Mock
 
@@ -71,6 +72,42 @@ def test_first_offline_empty_output_does_not_invent_run_time(paths):
     run_nightly_pipeline(**paths, offline_only=True, adapter=broker, now=NOW.replace(day=2))
     assert _snapshot(paths["output_dir"]) == snapshot
     broker.query_recent_objects.assert_not_called()
+
+
+@pytest.mark.parametrize("broker_fails", [False, True])
+def test_refresh_removes_stale_plots_and_flat_exports(monkeypatch, paths, broker_fails):
+    monkeypatch.setattr(cross_survey, "_query_simbad", Mock(return_value=[]))
+    broker = _adapter()
+    oid = "ZTFnightly"
+    output = paths["output_dir"]
+    bundle = output / oid
+    bundle.mkdir(parents=True)
+    stale = {bundle / f"{oid}.{suffix}.png" for suffix in ("lightcurve", "residuals")}
+    stale.update(output / f"{oid}.casefile.{suffix}" for suffix in ("json", "md", "html"))
+    legacy = json.dumps({"oid": oid, "schema_version": "1.11", "detection_count": 3})
+    for path in stale | {bundle / f"{oid}.casefile.json"}:
+        path.write_text(legacy, encoding="utf-8")
+    unrelated = output / "unrelated.lightcurve.png"
+    unrelated.write_bytes(b"unrelated")
+    if broker_fails:
+        broker.query_recent_objects.return_value.append(SurveyObject("ZTFbroken", "ztf", 1, 2, 10))
+        broker.fetch_lightcurve.side_effect = [broker.fetch_lightcurve.return_value, ConnectionError("down")]
+    index = run_nightly_pipeline(
+        **paths, adapter=broker, min_detections=3, fallback_existing=True, now=NOW,
+    )
+    assert unrelated.read_bytes() == b"unrelated"
+    if broker_fails:
+        assert all(path.read_text(encoding="utf-8") == legacy for path in stale)
+        return
+    assert all(not path.exists() for path in stale)
+    entry, = index["entries"]
+    assert entry["oid"] == oid
+    assert set(entry["links"]) == {"json", "html", "markdown"}
+    assert entry["links"]["json"] == f"{oid}/{oid}.casefile.json"
+    for suffix in ("md", "html"):
+        report = (bundle / f"{oid}.casefile.{suffix}").read_text(encoding="utf-8")
+        assert f"{oid}.lightcurve.png" not in report
+        assert f"{oid}.residuals.png" not in report
 
 
 def test_broker_failure_after_building_one_case_never_publishes_partial_batch(monkeypatch, paths):

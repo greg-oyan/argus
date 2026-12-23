@@ -727,7 +727,8 @@ The bounded batch uses the ALeRCE ZTF object endpoint by default; pass
 `--survey lsst` for Rubin/LSST. `--days-back`, `--min-detections`, and
 `--max-objects` control selection. New and refreshed cases request SIMBAD
 context; failures and missing coordinates remain explicit case statuses.
-Existing reports and deep links remain available. The funnel reports
+Cases not refreshed retain their existing reports. Refreshed cases use a single
+nested bundle; obsolete flat exports and stale bundle plots are removed. The funnel reports
 unique objects examined and cases built in the latest successful batch,
 not the size of the retained review queue. The object endpoint does not
 expose a full alert-stream count, so Alerts seen displays “—”.

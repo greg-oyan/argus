@@ -60,7 +60,7 @@ jobs:
       - name: Commit and push changed public artifacts to the data branch
         if: github.ref_name == github.event.repository.default_branch && vars.ARGUS_ENABLE_NIGHTLY_PUBLISH == 'true'
         run: |
-          cp -a docs/examples/. "$RUNNER_TEMP/argus-publish/docs/examples/"
+          rsync -a --delete docs/examples/ "$RUNNER_TEMP/argus-publish/docs/examples/"
           cd "$RUNNER_TEMP/argus-publish"
           git add -N -- docs/examples
           if git diff --quiet -- docs/examples; then
