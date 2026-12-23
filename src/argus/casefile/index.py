@@ -230,6 +230,13 @@ def _variability_priority_reason(case_data: dict[str, Any]) -> str | None:
 
 def compute_review_priority(case_data: dict[str, Any]) -> dict[str, Any]:
     """Use the assessment for queue priority, or fall back for legacy cases."""
+    feature_summary = _as_dict(case_data.get("feature_summary"))
+    checks_available = sum((
+        feature_summary.get("status") == "computed",
+        _model_status(case_data, "gaussian_bump") == "fitted_baseline",
+        _model_status(case_data, "variability_texture") == "computed",
+    ))
+    score_cap = 10 if checks_available == 3 else 5 if checks_available == 2 else 2
     assessment = _as_dict(case_data.get("anomaly_assessment"))
     label = assessment.get("label")
     if (
@@ -240,11 +247,21 @@ def compute_review_priority(case_data: dict[str, Any]) -> dict[str, Any]:
         reasons = _as_list(assessment.get("drivers")).copy()
         cautions = _as_list(assessment.get("cautions"))
         inputs = _as_dict(assessment.get("input_summary"))
-        if inputs.get("confidence_tier") in ("partial", "limited") and cautions:
+        score = min(assessment["score"], score_cap)
+        original_level = "low" if label == "unknown" else label
+        level = original_level
+        capped_level = review_priority_level(score_cap)
+        if (level == "high" and capped_level != "high") or (
+            level == "medium" and capped_level == "low"
+        ):
+            level = capped_level
+        if checks_available < 3 and (score != assessment["score"] or level != original_level):
+            reasons.append(f"Only {checks_available} of 3 core evidence checks are available.")
+        elif inputs.get("confidence_tier") in ("partial", "limited") and cautions:
             reasons.append(cautions[0])
         return {
-            "score": assessment["score"],
-            "level": "low" if label == "unknown" else label,
+            "score": score,
+            "level": level,
             "reasons": reasons,
             "source": "anomaly_assessment",
             "caveat": REVIEW_PRIORITY_CAVEAT,
@@ -263,7 +280,6 @@ def compute_review_priority(case_data: dict[str, Any]) -> dict[str, Any]:
         score += 2
         reasons.append(variability_reason)
 
-    feature_summary = _as_dict(case_data.get("feature_summary"))
     if str(feature_summary.get("status") or "") == "computed":
         score += 1
         reasons.append("Standard descriptive features were computed.")
@@ -273,14 +289,8 @@ def compute_review_priority(case_data: dict[str, Any]) -> dict[str, Any]:
         score += 1
         reasons.append("A recommended next check is recorded for human review.")
 
-    checks_available = sum((
-        feature_summary.get("status") == "computed",
-        _model_status(case_data, "gaussian_bump") == "fitted_baseline",
-        _model_status(case_data, "variability_texture") == "computed",
-    ))
     uncapped_score = score
-    score = max(0, min(10 if checks_available == 3 else 5 if checks_available == 2 else 2,
-                       score - (checks_available == 2)))
+    score = max(0, min(score_cap, score - (checks_available == 2)))
     if score < uncapped_score:
         reasons.append(f"Only {checks_available} of 3 core evidence checks are available.")
     if not reasons:
