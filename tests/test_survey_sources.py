@@ -49,10 +49,10 @@ def test_build_empty_normalized_case():
 def test_ztf_maps_history_and_retains_legacy_quality_selection(monkeypatch):
     monkeypatch.setattr("argus.sources.alerce_adapter.current_mjd", lambda: 60010.0)
     client = Mock()
-    client.query_objects.return_value = {"items": [
+    client.query_objects.side_effect = [{"items": [
         {"oid": "ZTF1", "meanra": 2, "meandec": -4, "ndet": 3, "lastmjd": 60009},
         {"oid": "ZTF2", "ndet": 10, "lastmjd": 59999},
-    ]}
+    ]}, {"items": []}]
     client.query_lightcurve.return_value = {
         "detections": [
             {"mjd": 60009, "magpsf": 19, "sigmapsf": 0.1, "fid": 1, "rb": 0.3},
@@ -73,6 +73,22 @@ def test_ztf_maps_history_and_retains_legacy_quality_selection(monkeypatch):
     case = build_casefile_from_survey(curve, "2026-10-01")
     assert case.detection_count == 1
     assert case.light_curve_points[0].band == "i"
+
+
+@pytest.mark.parametrize("adapter_type", [AlerceZtfAdapter, AlerceLsstAdapter])
+def test_alerce_recent_selection_fills_limit_with_unique_objects(monkeypatch, adapter_type):
+    monkeypatch.setattr("argus.sources.alerce_adapter.current_mjd", lambda: 60010.0)
+    client = Mock()
+    first = {"oid": "1", "ndet": 4, "lastmjd": 60009}
+    second = {"oid": "2", "ndet": 3, "lastmjd": 60008}
+    client.query_objects.side_effect = [
+        {"items": [first, {**first, "oid": 1}]},
+        {"items": [second, {**second, "oid": "3"}]},
+    ]
+    adapter = adapter_type(client, min_interval_seconds=0)
+
+    assert [obj.oid for obj in adapter.query_recent_objects(5, 3, 2)] == ["1", "2"]
+    assert [call.kwargs["page"] for call in client.query_objects.call_args_list] == [1, 2]
 
 
 def test_alerce_rubin_retry_and_fetch_by_id(monkeypatch):
@@ -119,7 +135,7 @@ def test_fink_recent_lookup_and_history(monkeypatch):
     adapter = fink_adapter.FinkLsstAdapter(recent_tag="cataloged", min_interval_seconds=0)
     obj, = adapter.query_recent_objects(1, 3, 2)
     assert requests[0][1]["n"] == 2
-    assert requests[1][1]["diaObjectId"] == str(LARGE_ID)
+    assert requests[-1][1]["diaObjectId"] == str(LARGE_ID)
     assert adapter.query_recent_objects(1, 5, 2) == []
     curve = adapter.fetch_lightcurve(obj.oid)
     assert [endpoint for endpoint, _ in requests[-2:]] == ["sources", "fp"]
@@ -140,6 +156,27 @@ def test_fink_empty_or_unconfigured_recent_query(monkeypatch):
         adapter.fetch_lightcurve("123")
     with pytest.raises(ValueError, match="configured alert tag"):
         fink_adapter.FinkLsstAdapter().query_recent_objects(1, 1, 2)
+
+
+def test_fink_recent_selection_refills_duplicate_tags_and_deduplicates_object_rows(monkeypatch):
+    adapter = fink_adapter.FinkLsstAdapter(recent_tag="cataloged", min_interval_seconds=0)
+    tag_rows = [{"r:diaObjectId": oid} for oid in (LARGE_ID, str(LARGE_ID), LARGE_ID - 1)]
+    provenance = SourceProvenance("Fink", "lsst")
+    requests = []
+
+    def post(endpoint, **payload):
+        requests.append((endpoint, payload))
+        if endpoint == "tags":
+            return tag_rows[:payload["n"]], provenance
+        assert endpoint == "objects"
+        assert payload["diaObjectId"] == f"{LARGE_ID},{LARGE_ID - 1}"
+        return [{**row, "r:nDiaSources": 4} for row in tag_rows], provenance
+
+    monkeypatch.setattr(adapter, "_post", post)
+    assert [obj.oid for obj in adapter.query_recent_objects(1, 3, 2)] == [
+        str(LARGE_ID), str(LARGE_ID - 1),
+    ]
+    assert [payload["n"] for endpoint, payload in requests if endpoint == "tags"] == [2, 4]
 
 
 def test_ztf_archive_idempotence_force_manifest_and_input_validation(tmp_path):
