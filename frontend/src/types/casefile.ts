@@ -102,6 +102,7 @@ export interface CasefileIndexEntry {
   non_detection_count?: number;
   filters_observed?: string[];
   time_span_days?: number;
+  classification_metadata?: { class?: string; source?: string } | null;
   gaussian_comparator_status?: string;
   variability_texture_status?: string;
   feature_summary_status?: string;
@@ -179,6 +180,11 @@ export interface LightCurveSummary {
 
 export interface CaseFileDetail {
   oid: string;
+  generated_at?: string;
+  source_date?: string;
+  source_survey?: string | null;
+  source_provenance?: { broker?: string; survey?: string } | null;
+  classification_metadata?: CasefileIndexEntry["classification_metadata"];
   schema_version?: string;
   detection_count?: number;
   non_detection_count?: number;

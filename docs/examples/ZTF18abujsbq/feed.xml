@@ -1,0 +1,17 @@
+<?xml version='1.0' encoding='utf-8'?>
+<feed xmlns="http://www.w3.org/2005/Atom">
+  <title>Argus case file: ZTF18abujsbq</title>
+  <id>https://greg-oyan.github.io/argus/workstation/#case/ZTF18abujsbq</id>
+  <link rel="alternate" href="https://greg-oyan.github.io/argus/workstation/#case/ZTF18abujsbq" />
+  <updated>2026-06-09T20:09:05Z</updated>
+  <author>
+    <name>Argus</name>
+  </author>
+  <entry>
+    <title>Argus case file: ZTF18abujsbq — 2026-06-09</title>
+    <id>https://greg-oyan.github.io/argus/workstation/#case/ZTF18abujsbq?v=2026-06-09</id>
+    <link rel="alternate" href="https://greg-oyan.github.io/argus/workstation/#case/ZTF18abujsbq?v=2026-06-09" />
+    <updated>2026-06-09T20:09:05Z</updated>
+    <summary>External catalog or broker source: Zwicky Transient Facility (ZTF), via ALeRCE. Evidence for human review.</summary>
+  </entry>
+</feed>

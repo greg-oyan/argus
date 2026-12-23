@@ -67,6 +67,26 @@ index lives at [`docs/examples/index.html`](docs/examples/index.html).
    Markdown, and JSON exports linked from the
    [public review queue](https://greg-oyan.github.io/argus/examples/index.html).
 
+The workstation queue now starts with its top-priority case and key evidence.
+Select **Inspect full case** to open it, scroll down to browse the sky and the
+rest of the queue, or choose **Start tour** to launch the guided tour.
+
+In a case, **Follow** saves the object in this browser; the queue header can export
+that list. Cases offer canonical and dated links, an Atom feed, BibTeX and CSL-JSON
+citations, and a local JSON review packet. A dated link identifies a snapshot;
+if that snapshot is no longer published, the workstation explicitly shows the
+available version instead. Argus never submits review packets to reporting services.
+The curated example has a [static Atom feed](https://greg-oyan.github.io/argus/examples/ZTF18abujsbq/feed.xml).
+Regenerate both checked-in copies offline with:
+
+```sh
+python -m scripts.export_case_atom examples/ZTF18abujsbq/ZTF18abujsbq.casefile.json docs/examples/ZTF18abujsbq/ZTF18abujsbq.casefile.json
+```
+
+Choose **Classroom Mode**, or open the workstation with `?mode=classroom`, to
+inspect the light curve and write your own explanation before seeing Argus's
+summary. Explanations and edits stay in the browser and can be exported as JSON.
+
 Review priority orders the queue for inspection. The `anomaly_assessment` block
 is evidence triage inside a case file. Neither is an object-identity claim.
 

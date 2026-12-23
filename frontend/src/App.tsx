@@ -4,6 +4,8 @@ import { CaseLoadingState } from "./components/case/CaseLoadingState";
 import { SkyMain } from "./components/sky/SkyMain";
 import { loadCasefileIndex } from "./lib/casefileIndex";
 import { loadCaseFileDetails } from "./lib/casefileLoader";
+import { buildPermalink } from "./lib/caseExports";
+import { readFollowed, writeFollowed } from "./lib/localCaseData";
 import { useInvestigationStore } from "./stores/investigationStore";
 import type { CaseFileDetailMap, CasefileIndex } from "./types/casefile";
 
@@ -13,13 +15,16 @@ const StoryRoute = lazy(() =>
 
 type Route =
   | { mode: "queue"; oid: null }
-  | { mode: "case"; oid: string | null };
+  | { mode: "case"; oid: string | null; version: string | null };
 
 function readRoute(): Route {
   const hash = window.location.hash.replace(/^#\/?/, "");
-  const [mode, oid] = hash.split("/");
+  const [path, query] = hash.split("?", 2);
+  const [mode, encodedOid] = path.split("/");
   if (mode === "case") {
-    return { mode: "case", oid: oid || null };
+    let oid = encodedOid ?? "";
+    try { oid = decodeURIComponent(oid); } catch { /* Keep the unmatched route. */ }
+    return { mode: "case", oid: oid || null, version: new URLSearchParams(query).get("v") };
   }
   return { mode: "queue", oid: null };
 }
@@ -29,7 +34,11 @@ function navigateToQueue() {
 }
 
 function navigateToCase(oid: string) {
-  window.location.hash = `case/${encodeURIComponent(oid)}`;
+  window.location.hash = buildPermalink(oid);
+}
+
+function inClassroomMode() {
+  return new URLSearchParams(window.location.search).get("mode") === "classroom";
 }
 
 export default function App() {
@@ -38,17 +47,42 @@ export default function App() {
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [route, setRoute] = useState<Route>(() => readRoute());
+  const [classroom, setClassroom] = useState(inClassroomMode);
+  const [followed, setFollowed] = useState(readFollowed);
   const selectedOid = useInvestigationStore((state) => state.selectedOid);
   const setSelectedOid = useInvestigationStore((state) => state.setSelectedOid);
 
   useEffect(() => {
-    const handleHashChange = () => setRoute(readRoute());
+    const handleHashChange = () => {
+      setRoute(readRoute());
+      setClassroom(inClassroomMode());
+    };
     window.addEventListener("hashchange", handleHashChange);
+    window.addEventListener("popstate", handleHashChange);
     if (!window.location.hash) {
       navigateToQueue();
     }
-    return () => window.removeEventListener("hashchange", handleHashChange);
+    return () => {
+      window.removeEventListener("hashchange", handleHashChange);
+      window.removeEventListener("popstate", handleHashChange);
+    };
   }, []);
+
+  function toggleClassroom() {
+    const url = new URL(window.location.href);
+    if (classroom) url.searchParams.delete("mode");
+    else url.searchParams.set("mode", "classroom");
+    window.history.replaceState(null, "", url);
+    setClassroom(!classroom);
+  }
+
+  function toggleFollowed(oid: string) {
+    const current = readFollowed();
+    const next = current.includes(oid) ? current.filter((item) => item !== oid) : [...current, oid];
+    if (!writeFollowed(next)) return false;
+    setFollowed(next);
+    return true;
+  }
 
   useEffect(() => {
     let mounted = true;
@@ -97,6 +131,8 @@ export default function App() {
       setSelectedOid(route.oid);
     }
   }, [route, setSelectedOid]);
+
+  useEffect(() => window.scrollTo(0, 0), [route.mode, route.oid]);
 
   useEffect(() => {
     if (route.mode === "case") {
@@ -175,21 +211,29 @@ export default function App() {
     >
       {route.mode === "queue" ? (
         <SkyMain
+          classroom={classroom}
           caseDetails={caseDetails}
           error={error}
           index={index}
           isLoading={isLoading}
+          followed={followed}
           onOpenCase={navigateToCase}
+          onToggleClassroom={toggleClassroom}
         />
       ) : (
         <Suspense fallback={<CaseLoadingState />}>
           <StoryRoute
             caseDetails={caseDetails}
+            classroom={classroom}
+            followed={followed}
             index={index}
             oid={route.oid ?? selectedOid}
             onBackToSky={navigateToQueue}
             onNavigateRelative={navigateRelative}
             onOpenCase={navigateToCase}
+            onToggleClassroom={toggleClassroom}
+            onToggleFollowed={toggleFollowed}
+            requestedVersion={route.version}
           />
         </Suspense>
       )}
