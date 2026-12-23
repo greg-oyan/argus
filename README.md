@@ -1,5 +1,7 @@
 # Argus
 
+Created by [Greg Oyan](https://greg-oyan.github.io/) · [Citation](CITATION.cff)
+
 [![Tests](https://github.com/greg-oyan/argus/actions/workflows/tests.yml/badge.svg)](https://github.com/greg-oyan/argus/actions/workflows/tests.yml)
 
 **Live demo:** [greg-oyan.github.io/argus/workstation/](https://greg-oyan.github.io/argus/workstation/) · about: [greg-oyan.github.io/argus/](https://greg-oyan.github.io/argus/).
