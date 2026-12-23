@@ -29,6 +29,7 @@ jobs:
         run: python -m pip install -e .
 
       - name: Cache catalog results and bounded ZTF history
+        if: vars.ARGUS_ENABLE_NIGHTLY_PUBLISH == 'true'
         uses: actions/cache@v4
         with:
           path: |
@@ -50,7 +51,7 @@ jobs:
             ref=HEAD
           }
           git worktree add --detach "$RUNNER_TEMP/argus-publish" "$ref"
-          cp -a "$RUNNER_TEMP/argus-publish/docs/examples/." docs/examples/
+          cp -an "$RUNNER_TEMP/argus-publish/docs/examples/." docs/examples/
 
       - name: Build the nightly case files
         run: |
