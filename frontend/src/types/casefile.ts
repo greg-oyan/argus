@@ -184,6 +184,7 @@ export interface CaseFileDetail {
   source_date?: string;
   source_survey?: string | null;
   source_provenance?: { broker?: string; survey?: string } | null;
+  classification?: Record<string, unknown> | null;
   classification_metadata?: CasefileIndexEntry["classification_metadata"];
   schema_version?: string;
   detection_count?: number;

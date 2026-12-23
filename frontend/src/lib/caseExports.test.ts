@@ -57,10 +57,13 @@ describe("case exports", () => {
         oid: casefile.oid,
         case_version: "2026-06-09",
         submission_policy: "local_review_packet_only_never_submits_to_external_services",
-        evidence: casefile,
+        evidence: { ...casefile, classification: null },
         student_note: "The gaps limit this comparison.",
       });
       expect(buildReviewPacket(casefile)).not.toHaveProperty("student_note");
+      const classification = { label: "reported label" };
+      expect(buildReviewPacket({ ...casefile, classification }).evidence.classification).toEqual(classification);
+      expect(buildReviewPacket({ ...casefile, classification: null }).evidence.classification).toBeNull();
       expect(buildReviewPacket({ oid: "X" }, " ")).toMatchObject({ case_version: null });
       expect(fetchSpy).not.toHaveBeenCalled();
     } finally {

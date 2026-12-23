@@ -1,12 +1,13 @@
 import { useId, useState, type FormEvent, type ReactNode } from "react";
-import { downloadJson, readNotes, saveNote, type ClassroomNote } from "../../lib/localCaseData";
+import { downloadJson, notesForCase, saveNote, type ClassroomNote } from "../../lib/localCaseData";
 
 const button = "argus-focus-visible border border-workstation-line px-3 py-2 text-sm text-white hover:border-workstation-accent";
 
 export function ClassroomReflection({
-  oid, note, onSave, children,
+  oid, caseVersion, note, onSave, children,
 }: {
   oid: string;
+  caseVersion: string | null;
   note?: ClassroomNote;
   onSave: (note: ClassroomNote) => void;
   children: ReactNode;
@@ -22,7 +23,7 @@ export function ClassroomReflection({
       setStatus("Write an explanation before saving.");
       return;
     }
-    const saved = saveNote(oid, draft.trim());
+    const saved = saveNote(oid, caseVersion, draft.trim());
     if (!saved) {
       setStatus("Your explanation could not be saved. Check this browser's storage settings and try again.");
       return;
@@ -50,7 +51,7 @@ export function ClassroomReflection({
             <button className={button} onClick={() => setEditing(true)} type="button">Edit explanation</button>
           </>
         )}
-        <button className={`${button} mt-4 block`} onClick={() => downloadJson("argus-classroom-notes.json", readNotes())} type="button">Export Classroom Notes (JSON)</button>
+        <button className={`${button} mt-4 block`} onClick={() => downloadJson("argus-classroom-notes.json", notesForCase(oid, caseVersion))} type="button">Export Classroom Notes (JSON)</button>
         <p className="mt-2 text-sm text-workstation-text" role="status">{status}</p>
       </section>
       {note ? (

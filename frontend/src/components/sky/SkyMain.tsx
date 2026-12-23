@@ -666,7 +666,7 @@ export function SkyMain({ index, caseDetails, isLoading, error, onOpenCase, clas
         </header>
       ) : null}
       {!presenter && entries[0] ? (
-        <QueueLead detail={caseDetails[entries[0].oid]} entry={entries[0]} sample={Boolean(index?.sample_data)} />
+        <QueueLead classroom={classroom} detail={caseDetails[entries[0].oid]} entry={entries[0]} sample={Boolean(index?.sample_data)} />
       ) : null}
     <div className="argus-sky-root relative h-screen w-full overflow-hidden bg-workstation-bg text-workstation-text">
       {/*

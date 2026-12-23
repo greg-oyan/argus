@@ -3,6 +3,7 @@ export const CLASSROOM_KEY = "argus.classroomNotes.v1";
 
 export interface ClassroomNote {
   oid: string;
+  case_version?: string | null;
   saved_at: string;
   explanation: string;
 }
@@ -44,14 +45,20 @@ export function readNotes(): Notes {
   ));
 }
 
-export function mostRecentNote(oid: string): ClassroomNote | undefined {
-  return Object.values(readNotes()).filter((note) => note.oid === oid)
+export function notesForCase(oid: string, caseVersion: string | null): Notes {
+  return Object.fromEntries(Object.entries(readNotes()).filter(([, note]) =>
+    note.oid === oid && note.case_version === caseVersion,
+  ));
+}
+
+export function mostRecentNote(oid: string, caseVersion: string | null): ClassroomNote | undefined {
+  return Object.values(notesForCase(oid, caseVersion))
     .sort((a, b) => b.saved_at.localeCompare(a.saved_at))[0];
 }
 
-export function saveNote(oid: string, explanation: string): ClassroomNote | undefined {
+export function saveNote(oid: string, caseVersion: string | null, explanation: string): ClassroomNote | undefined {
   const saved_at = new Date().toISOString();
-  const note = { oid, explanation, saved_at };
+  const note = { oid, case_version: caseVersion, explanation, saved_at };
   return write(CLASSROOM_KEY, { ...readNotes(), [`${oid}:${saved_at}`]: note }) ? note : undefined;
 }
 

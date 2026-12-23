@@ -105,7 +105,7 @@ export function buildCslJsonCitation(casefile: CaseExportInput) {
   };
 }
 
-export function buildReviewPacket<T extends CaseExportInput>(casefile: T, studentNote?: string) {
+export function buildReviewPacket<T extends CaseExportInput & Pick<CaseFileDetail, "classification">>(casefile: T, studentNote?: string) {
   return {
     version: 1,
     submission_policy: "local_review_packet_only_never_submits_to_external_services",
@@ -113,7 +113,7 @@ export function buildReviewPacket<T extends CaseExportInput>(casefile: T, studen
     oid: casefile.oid,
     case_version: caseVersionDate(casefile) ?? null,
     permalink: citationFields(casefile).url,
-    evidence: casefile,
+    evidence: { ...casefile, classification: casefile.classification ?? null },
     ...(studentNote?.trim() ? { student_note: studentNote } : {}),
   };
 }

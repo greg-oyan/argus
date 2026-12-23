@@ -498,10 +498,12 @@ export function StoryRoute({
     ...detail,
     generated_at: detail.generated_at ?? entry.generated_at,
     source_date: detail.source_date ?? entry.source_date,
-    classification_metadata: detail.classification_metadata ?? entry.classification_metadata,
   };
   const date = caseVersionDate(casefile);
-  const note = savedNote?.oid === entry.oid ? savedNote : mostRecentNote(entry.oid);
+  const caseVersion = date ?? null;
+  const note = savedNote?.oid === entry.oid && savedNote.case_version === caseVersion
+    ? savedNote
+    : mostRecentNote(entry.oid, caseVersion);
   const concealed = classroom && !note;
   return (
     <motion.div
@@ -554,7 +556,7 @@ export function StoryRoute({
           residuals={residualPoints}
         />
         {classroom ? (
-          <ClassroomReflection note={note} oid={entry.oid} onSave={setSavedNote}>
+          <ClassroomReflection caseVersion={caseVersion} key={caseVersion ?? ""} note={note} oid={entry.oid} onSave={setSavedNote}>
             <ThreeQuestions detail={detail} entry={entry} />
           </ClassroomReflection>
         ) : <ThreeQuestions detail={detail} entry={entry} />}

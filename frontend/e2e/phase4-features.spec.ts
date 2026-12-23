@@ -36,7 +36,7 @@ test("first visit leads with one case, and the tour opens only on request", asyn
   const lead = page.getByRole("region", { name: await heading.innerText() });
   const summary = lead.getByTestId("queue-lead-summary").locator("p");
   await expect(summary).toHaveCount(2);
-  await expect(summary.nth(0)).toHaveText(/brightness.*magnitudes.*days\.$/);
+  await expect(summary.nth(0)).toHaveText(/brightness.*magnitudes within one color band, with \d+ days of observations across all bands\.$/);
   await expect(summary.nth(1)).toHaveText(/single smooth bump.*measurements\.$/);
   await expect(lead.getByRole("heading", { name: "Key evidence" })).toBeVisible();
   await expect(page.getByRole("dialog")).toHaveCount(0);
@@ -46,12 +46,24 @@ test("first visit leads with one case, and the tour opens only on request", asyn
   await expect(tour).toBeVisible();
   await tour.getByRole("button", { name: "Skip tour" }).click();
   await expect(tour).toHaveCount(0);
+  await page.getByRole("button", { name: "Classroom Mode", exact: true }).click();
+  await expect(summary.nth(1)).toHaveText("Open the case and write your own explanation before seeing Argus's summary.");
+  await expect(lead.getByText(/single smooth bump/)).toHaveCount(0);
+  await page.getByRole("button", { name: "Classroom Mode", exact: true }).click();
+  await expect(summary.nth(1)).toHaveText(/single smooth bump.*measurements\.$/);
   await lead.getByRole("link", { name: "Inspect full case" }).click();
   await expect(page).toHaveURL(new RegExp(`${CASE}$`));
 });
 
 test("case tools persist following and export links, citations, Atom and a local review packet", async ({ context, page }) => {
   await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await page.route("**/examples/index.json", async (route) => {
+    const response = await route.fetch();
+    const json = await response.json();
+    const entry = json.entries.find((item: { oid: string }) => item.oid === OID);
+    entry.classification_metadata = { source: "Queue-only metadata", class: "External label" };
+    await route.fulfill({ response, json });
+  });
   await page.goto(`${WORKSTATION}${CASE}`);
   await expect(page.getByText(`Case version: ${DATE}`, { exact: true })).toBeVisible();
   await noBlockingAxe(page);
@@ -111,6 +123,7 @@ test("case tools persist following and export links, citations, Atom and a local
   });
   const packet = await download(page, "Prepare Review Packet (local only)");
   expect(JSON.parse(packet.text)).toHaveProperty("submission_policy", "local_review_packet_only_never_submits_to_external_services");
+  expect(JSON.parse(packet.text)).toMatchObject({ evidence: { classification: null, classification_metadata: null } });
   expect(submissions).toEqual([]);
   await page.getByRole("button", { name: /Back to sky/ }).click();
   const followed = await download(page, "Export followed objects (1)");
@@ -155,8 +168,8 @@ test("classroom gates Argus's assessment until a local explanation is saved and 
   const notes = JSON.parse(exported.text);
   expect(Object.keys(notes).every((key) => /^ZTF18abujsbq:\d{4}-\d\d-\d\dT/.test(key))).toBe(true);
   expect(Object.values(notes)).toEqual(expect.arrayContaining([
-    expect.objectContaining({ explanation, oid: OID }),
-    expect.objectContaining({ explanation: edited, oid: OID }),
+    expect.objectContaining({ explanation, oid: OID, case_version: DATE }),
+    expect.objectContaining({ explanation: edited, oid: OID, case_version: DATE }),
   ]));
   await page.reload();
   await expect(student.getByText(edited)).toBeVisible();
@@ -164,4 +177,39 @@ test("classroom gates Argus's assessment until a local explanation is saved and 
   await expect(toggle).toHaveAttribute("aria-pressed", "false");
   await expect(summary).toHaveCount(0);
   await expect(page.getByRole("heading", { name: "Why was it flagged?" })).toBeVisible();
+});
+
+test("updated cases neither reveal nor export a reflection from an older version", async ({ page }) => {
+  const newDate = "2026-06-10";
+  const explanation = "This explanation applies to the earlier case.";
+  const revisedExplanation = "This explanation applies to the updated evidence.";
+  await page.goto(`${WORKSTATION}?mode=classroom${CASE}`);
+  const prompt = page.getByRole("textbox");
+  const reveal = page.getByRole("button", { name: "Save & Reveal Argus's Summary" });
+  const summary = page.getByRole("region", { name: "Argus's summary" });
+  await prompt.fill(explanation);
+  await reveal.click();
+  await expect(summary).toBeVisible();
+
+  await page.route(`**/${OID}.casefile.json`, async (route) => {
+    const response = await route.fetch();
+    const json = await response.json();
+    await route.fulfill({ response, json: { ...json, generated_at: `${newDate}T00:00:00Z` } });
+  });
+  await page.reload();
+  await expect(page.getByText(`Case version: ${newDate}`, { exact: true })).toBeVisible();
+  await expect(prompt).toHaveValue("");
+  await expect(summary).toHaveCount(0);
+  const emptyNotes = await download(page, "Export Classroom Notes (JSON)");
+  expect(JSON.parse(emptyNotes.text)).toEqual({});
+
+  await prompt.fill(revisedExplanation);
+  await reveal.click();
+  await expect(summary).toBeVisible();
+  const notes = await download(page, "Export Classroom Notes (JSON)");
+  expect(Object.values(JSON.parse(notes.text))).toEqual([
+    expect.objectContaining({ oid: OID, case_version: newDate, explanation: revisedExplanation }),
+  ]);
+  const packet = await download(page, "Prepare Review Packet (local only)");
+  expect(JSON.parse(packet.text)).toMatchObject({ case_version: newDate, student_note: revisedExplanation });
 });

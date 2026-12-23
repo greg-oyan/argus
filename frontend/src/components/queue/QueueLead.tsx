@@ -3,11 +3,12 @@ import { buildPermalink } from "../../lib/caseExports";
 import type { CaseFileDetail, CasefileIndexEntry } from "../../types/casefile";
 
 export function QueueLead({
-  entry, detail, sample,
+  entry, detail, sample, classroom,
 }: {
   entry: CasefileIndexEntry;
   detail?: CaseFileDetail | null;
   sample: boolean;
+  classroom: boolean;
 }) {
   const heading = useId();
   const range = detail?.anomaly_assessment?.input_summary?.max_observed_mag_range
@@ -30,7 +31,7 @@ export function QueueLead({
       /Gaussian bump (residual scale is high|fit leaves elevated residual structure)/.test(driver));
   const catalog = detail?.classification_metadata ?? entry.classification_metadata;
   const observation = rangeText
-    ? `In a single color band, its measured brightness varied by up to ${rangeText}${spanText ? ` over ${spanText}` : ""}.`
+    ? `Its measured brightness varied by up to ${rangeText} within one color band${spanText ? `, with ${spanText} of observations across all bands` : ""}.`
     : spanText
       ? `The available observations track its brightness over ${spanText}.`
       : "The case collects the available measurements of its brightness.";
@@ -56,7 +57,7 @@ export function QueueLead({
         </h1>
         <div className="mt-4 max-w-2xl space-y-2 text-base leading-relaxed text-workstation-text sm:text-lg" data-testid="queue-lead-summary">
           <p>{observation}</p>
-          <p>{comparison}</p>
+          <p>{classroom ? "Open the case and write your own explanation before seeing Argus's summary." : comparison}</p>
         </div>
         <div className="mt-5 flex flex-wrap items-end gap-x-8 gap-y-4">
           <div>

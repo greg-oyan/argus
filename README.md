@@ -85,7 +85,8 @@ python -m scripts.export_case_atom examples/ZTF18abujsbq/ZTF18abujsbq.casefile.j
 
 Choose **Classroom Mode**, or open the workstation with `?mode=classroom`, to
 inspect the light curve and write your own explanation before seeing Argus's
-summary. Explanations and edits stay in the browser and can be exported as JSON.
+summary. Explanations and edits stay in the browser and can be exported as JSON
+for the current case version. A newly dated case requires its own explanation.
 
 Review priority orders the queue for inspection. The `anomaly_assessment` block
 is evidence triage inside a case file. Neither is an object-identity claim.
