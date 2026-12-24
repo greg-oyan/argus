@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import {
-  buildAtomFeedXml, buildBibtexCitation, buildCslJsonCitation, buildPermalink, buildReviewPacket, caseVersionDate,
+  buildAtomFeedXml, buildBibtexCitation, buildCslJsonCitation, buildLightCurveCsv, buildPermalink, buildReviewPacket, caseVersionDate, isCaseView,
 } from "./caseExports";
 
 const casefile = {
@@ -22,6 +22,27 @@ describe("case exports", () => {
     expect(caseVersionDate(casefile)).toBe("2026-06-09");
     expect(caseVersionDate({ ...casefile, generated_at: "2026-02-30" })).toBe("2026-05-20");
     expect(caseVersionDate({ source_date: "invalid" })).toBeUndefined();
+  });
+
+  it("includes the view in shared links without dropping the dated version", () => {
+    expect(buildPermalink(casefile.oid, undefined, "chart")).toBe("#case/ZTF18abujsbq?view=chart");
+    expect(buildPermalink(casefile.oid, undefined, "table")).toBe("#case/ZTF18abujsbq?view=table");
+    expect(buildPermalink("X/Y?", "2026-06-09", "sources")).toBe("#case/X%2FY%3F?v=2026-06-09&view=sources");
+    expect(isCaseView("table")).toBe(true);
+    expect(isCaseView("invalid")).toBe(false);
+    expect(isCaseView(null)).toBe(false);
+  });
+
+  it("exports observations with numeric precision, optional fields, and escaped flags", () => {
+    expect(buildLightCurveCsv([
+      { mjd: 58370.147916700225, band: "r", mag: 19.370323, magerr: 0, flags: 'flag, "quoted"' },
+      { mjd: 58371, band: "g", mag: 20, magerr: null },
+      { mjd: 58372, mag: Number.NaN, flags: "=example" },
+    ])).toBe(
+      'mjd,band,magnitude,uncertainty,flags\r\n58370.147916700225,r,19.370323,0,"flag, ""quoted"""\r\n'
+      + "58371,g,20,,\r\n58372,,,,'=example\r\n",
+    );
+    expect(buildLightCurveCsv([])).toBe("mjd,band,magnitude,uncertainty,flags\r\n");
   });
 
   it("builds an Atom 1.0 feed with a single dated case and escapes catalog text", () => {

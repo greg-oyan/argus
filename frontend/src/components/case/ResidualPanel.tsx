@@ -265,7 +265,7 @@ export function ResidualPanel({
           onEvents={onEvents}
           option={option}
           opts={{ renderer: "svg" }}
-          style={{ height: "100%", minHeight: 230, width: "100%" }}
+          style={{ backgroundColor: chartColors.panel, height: "100%", minHeight: 230, width: "100%" }}
         />
       </div>
     </section>

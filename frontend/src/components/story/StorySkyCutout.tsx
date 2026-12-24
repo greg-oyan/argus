@@ -163,7 +163,7 @@ export function StorySkyCutout({ detail }: StorySkyCutoutProps) {
   return (
     <section className="border border-workstation-line bg-workstation-panel/70">
       <div className="flex items-center justify-between gap-3 border-b border-workstation-line px-4 py-3">
-        <h3 className="text-sm font-semibold text-white">A look at this patch of sky</h3>
+        <h2 className="text-sm font-semibold text-white">A look at this patch of sky</h2>
         <button
           className="argus-state-pill argus-focus-visible hover:border-workstation-accent/70 hover:text-workstation-text"
           disabled={status === "loading"}

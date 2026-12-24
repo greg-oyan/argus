@@ -1,12 +1,15 @@
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { lazy, Suspense, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type Ref } from "react";
 import { motion, useReducedMotion } from "framer-motion";
 import { useInvestigationStore } from "../stores/investigationStore";
 import type { CaseFileDetail, CaseFileDetailMap, CasefileIndex, CasefileIndexEntry } from "../types/casefile";
 import { CutoutErrorFallback, ErrorBoundary } from "../components/ErrorBoundary";
 import { CaseErrorState } from "../components/case/CaseErrorState";
 import { CaseLoadingState } from "../components/case/CaseLoadingState";
-import { LightCurvePanel } from "../components/case/LightCurvePanel";
+import { EmptyIllustration, RouteState, stateButton } from "../components/RouteState";
+import type { LightCurveHandle } from "../components/case/LightCurvePanel";
+import { CaseDataTable } from "../components/case/CaseDataTable";
 import { CaseExports } from "../components/case/CaseExports";
+import { CaseSourcesPanel } from "../components/case/CaseSourcesPanel";
 import { ClassroomReflection } from "../components/case/ClassroomReflection";
 import { StoryExpertExpander, type ExpertTab } from "../components/story/StoryExpertExpander";
 import { StorySkyCutout } from "../components/story/StorySkyCutout";
@@ -26,21 +29,34 @@ import {
 } from "../lib/plainLanguage";
 import { isPresenterMode } from "../lib/presenterMode";
 import { useTourStore } from "../lib/tour";
-import { caseVersionDate } from "../lib/caseExports";
+import { CASE_VIEWS, caseVersionDate, type CaseView } from "../lib/caseExports";
 import { mostRecentNote, type ClassroomNote } from "../lib/localCaseData";
+
+const LightCurvePanel = lazy(() =>
+  import("../components/case/LightCurvePanel").then((module) => ({ default: module.LightCurvePanel })),
+);
+
+const VIEW_LABELS: Record<CaseView, string> = { chart: "Chart", table: "Table", sources: "Sources" };
 
 interface StoryRouteProps {
   index: CasefileIndex | null;
+  indexError: string | null;
+  indexLoading: boolean;
+  headerTools: ReactNode;
   oid: string | null;
   caseDetails: CaseFileDetailMap;
   onBackToSky: () => void;
+  onChangeView: (view: CaseView) => void;
   onNavigateRelative: (delta: number) => void;
   onOpenCase: (oid: string) => void;
+  onRetryCase: (entry: CasefileIndexEntry) => void;
+  onRetryIndex: () => void;
   classroom: boolean;
   followed: string[];
   onToggleClassroom: () => void;
   onToggleFollowed: (oid: string) => boolean;
   requestedVersion: string | null;
+  requestedView?: CaseView;
 }
 
 function findEntry(
@@ -53,18 +69,11 @@ function findEntry(
 
 function StoryFallback({ onBackToSky }: { onBackToSky: () => void }) {
   return (
-    <div className="flex min-h-screen items-center justify-center bg-workstation-bg p-8">
-      <div className="max-w-md text-center text-sm leading-6 text-workstation-muted">
-        <p>No case is loaded yet.</p>
-        <button
-          className="argus-focus-visible mt-6 border border-workstation-accent/70 bg-workstation-accent/10 px-4 py-2 font-mono text-xs uppercase tracking-[0.18em] text-white hover:bg-workstation-accent/20"
-          onClick={onBackToSky}
-          type="button"
-        >
-          ← Back to sky
-        </button>
-      </div>
-    </div>
+    <RouteState>
+      <EmptyIllustration />
+      <p className="text-sm text-workstation-muted">No case is loaded yet.</p>
+      <button className={stateButton} onClick={onBackToSky} type="button">Browse review queue</button>
+    </RouteState>
   );
 }
 
@@ -72,15 +81,17 @@ function StoryNav({
   oid,
   hasPrev,
   hasNext,
+  headerTools,
   classroom,
   onToggleClassroom,
   onBackToSky,
   onPrev,
   onNext,
 }: {
-  oid: string;
+  oid?: string;
   hasPrev: boolean;
   hasNext: boolean;
+  headerTools: ReactNode;
   classroom: boolean;
   onToggleClassroom: () => void;
   onBackToSky: () => void;
@@ -88,7 +99,8 @@ function StoryNav({
   onNext: () => void;
 }) {
   return (
-    <nav className="sticky top-0 z-20 flex flex-wrap items-center justify-between gap-2 border-b border-workstation-line bg-workstation-bg/95 px-4 py-3 backdrop-blur sm:px-6">
+    <header className="sticky top-0 z-20">
+    <nav className="flex flex-wrap items-center justify-between gap-2 border-b border-workstation-line bg-workstation-bg/95 px-4 py-3 backdrop-blur sm:px-6">
       <div className="flex flex-wrap items-center gap-2">
         <button
           className="argus-focus-visible border border-workstation-line bg-workstation-panel px-3 py-2 text-sm text-white hover:border-workstation-accent"
@@ -123,7 +135,9 @@ function StoryNav({
           →
         </button>
       </div>
+      {headerTools}
     </nav>
+    </header>
   );
 }
 
@@ -294,19 +308,26 @@ function ThreeQuestions({
 }
 
 function StoryHero({
-  entry,
-  detail,
+  casefile,
   residuals,
   lightCurvePoints,
   activeLightCurvePoint,
+  view,
+  onChangeView,
+  concealed,
+  chartRef,
 }: {
-  entry: CasefileIndexEntry;
-  detail: CaseFileDetail | null | undefined;
+  casefile: CaseFileDetail;
   residuals: LinkedResidualPoint[];
   lightCurvePoints: LinkedLightCurvePoint[];
   activeLightCurvePoint: LinkedLightCurvePoint | null;
+  view: CaseView;
+  onChangeView: (view: CaseView) => void;
+  concealed: boolean;
+  chartRef: Ref<LightCurveHandle>;
 }) {
-  void detail;
+  const id = useId();
+  const views: readonly CaseView[] = concealed ? CASE_VIEWS.filter((item) => item !== "sources") : CASE_VIEWS;
   const reduceMotion = useReducedMotion();
   const tourStep = useTourStore((state) => state.step);
   const setTourStep = useTourStore((state) => state.setStep);
@@ -314,14 +335,67 @@ function StoryHero({
   const showTourStep3 = !presenter && tourStep === "3";
   return (
     <div className="relative mx-auto max-w-4xl px-4 pb-14 pt-10 sm:px-8 sm:pb-20 sm:pt-14">
-      <LightCurvePanel
-        activePoint={activeLightCurvePoint}
-        hasResidualField={residuals.length > 0}
-        oid={entry.oid}
-        points={lightCurvePoints}
-        storyMode
-      />
-      {showTourStep3 ? (
+      <div
+        aria-label="Case evidence views"
+        className="mb-3 inline-flex border border-workstation-line bg-workstation-panel"
+        data-argus-skip-keynav
+        onKeyDown={(event) => {
+          if (event.altKey || event.ctrlKey || event.metaKey) return;
+          const index = views.indexOf(view);
+          const next = event.key === "ArrowLeft" ? (index + views.length - 1) % views.length
+            : event.key === "ArrowRight" ? (index + 1) % views.length
+              : event.key === "Home" ? 0 : event.key === "End" ? views.length - 1 : -1;
+          if (next < 0) return;
+          event.preventDefault();
+          const nextView = views[next];
+          onChangeView(nextView);
+          document.getElementById(`${id}-tab-${nextView}`)?.focus();
+        }}
+        role="tablist"
+      >
+        {views.map((item) => (
+          <button
+            aria-controls={`${id}-panel-${item}`}
+            aria-selected={view === item}
+            className="argus-focus-visible min-h-[44px] min-w-[44px] border-r border-workstation-line px-4 text-sm font-semibold text-workstation-text last:border-r-0 hover:text-white aria-selected:bg-workstation-accent/20 aria-selected:text-white"
+            id={`${id}-tab-${item}`}
+            key={item}
+            onClick={() => onChangeView(item)}
+            role="tab"
+            tabIndex={view === item ? 0 : -1}
+            type="button"
+          >{VIEW_LABELS[item]}</button>
+        ))}
+      </div>
+      {views.map((item) => (
+        <div
+          aria-labelledby={`${id}-tab-${item}`}
+          className={item === "chart" ? undefined : "argus-panel"}
+          hidden={view !== item}
+          id={`${id}-panel-${item}`}
+          key={item}
+          role="tabpanel"
+          tabIndex={0}
+        >
+          {view === item && (
+            item === "chart" ? (
+              <Suspense fallback={<p className="argus-missing-state min-h-[420px]" role="status">Loading light curve…</p>}>
+                <LightCurvePanel
+                  activePoint={activeLightCurvePoint}
+                  hasResidualField={residuals.length > 0}
+                  oid={casefile.oid}
+                  points={lightCurvePoints}
+                  ref={chartRef}
+                  storyMode
+                />
+              </Suspense>
+            ) : item === "table" ? (
+              <CaseDataTable observations={casefile.light_curve_points ?? []} />
+            ) : <CaseSourcesPanel casefile={casefile} />
+          )}
+        </div>
+      ))}
+      {showTourStep3 && view === "chart" ? (
         <motion.div
           animate={{ opacity: 1, y: 0 }}
           aria-label="Step 3 of 3"
@@ -356,20 +430,31 @@ function StoryHero({
 
 export function StoryRoute({
   index,
+  indexError,
+  indexLoading,
+  headerTools,
   oid,
   caseDetails,
   onBackToSky,
+  onChangeView,
   onNavigateRelative,
   onOpenCase,
+  onRetryCase,
+  onRetryIndex,
   classroom,
   followed,
   onToggleClassroom,
   onToggleFollowed,
   requestedVersion,
+  requestedView,
 }: StoryRouteProps) {
   const [activeExpertTab, setActiveExpertTab] = useState<ExpertTab | null>(null);
   const [savedNote, setSavedNote] = useState<ClassroomNote>();
   const reduceMotion = useReducedMotion();
+  const chartRef = useRef<LightCurveHandle>(null);
+  const mainRef = useRef<HTMLElement>(null);
+  const retryRef = useRef<HTMLButtonElement>(null);
+  const retryOid = useRef<string | null>(null);
   // The per-object subtree below is keyed on the oid, so the expander
   // remounts closed on navigation; keep the parent's mirror of its state in
   // sync or arrow-key navigation would stay disabled after leaving the queue
@@ -411,6 +496,17 @@ export function StoryRoute({
   const detail: CaseFileDetail | null | undefined = entry
     ? caseDetails[entry.oid]
     : undefined;
+  useLayoutEffect(() => {
+    if (retryOid.current === null) return;
+    if (retryOid.current !== oid) {
+      retryOid.current = null;
+      return;
+    }
+    if (detail === undefined) return;
+    retryOid.current = null;
+    if (detail === null) retryRef.current?.focus();
+    else mainRef.current?.focus();
+  }, [caseDetails, detail, oid]);
   const residualPoints = useMemo(
     () => (entry ? linkedResidualPoints(entry.oid, detail) : []),
     [detail, entry],
@@ -433,10 +529,11 @@ export function StoryRoute({
       return undefined;
     }
     const handler = (event: KeyboardEvent) => {
+      if (event.defaultPrevented) return;
       const target = event.target;
       if (target instanceof HTMLElement) {
         const tag = target.tagName;
-        if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || target.isContentEditable) {
+        if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || target.isContentEditable || target.closest("[data-argus-skip-keynav]")) {
           return;
         }
       }
@@ -450,46 +547,38 @@ export function StoryRoute({
     return () => window.removeEventListener("keydown", handler);
   }, [activeExpertTab, onNavigateRelative]);
 
-  if (!entry) {
-    return <StoryFallback onBackToSky={onBackToSky} />;
-  }
-
   const entries = index?.entries ?? [];
-  const currentIndex = entries.findIndex((item) => item.oid === entry.oid);
+  const currentIndex = entries.findIndex((item) => item.oid === entry?.oid);
   const hasPrev = currentIndex > 0;
   const hasNext = currentIndex >= 0 && currentIndex < entries.length - 1;
 
-  if (detail === undefined) {
+  const nav = (
+    <StoryNav
+      classroom={classroom}
+      hasNext={hasNext}
+      hasPrev={hasPrev}
+      headerTools={headerTools}
+      oid={entry?.oid}
+      onBackToSky={onBackToSky}
+      onNext={() => onNavigateRelative(1)}
+      onPrev={() => onNavigateRelative(-1)}
+      onToggleClassroom={onToggleClassroom}
+    />
+  );
+
+  if (!entry || !detail) {
     return (
       <div className="min-h-screen bg-workstation-bg">
-        <StoryNav
-          classroom={classroom}
-          hasNext={hasNext}
-          hasPrev={hasPrev}
-          oid={entry.oid}
-          onBackToSky={onBackToSky}
-          onNext={() => onNavigateRelative(1)}
-          onPrev={() => onNavigateRelative(-1)}
-          onToggleClassroom={onToggleClassroom}
-        />
-        <CaseLoadingState />
-      </div>
-    );
-  }
-  if (detail === null) {
-    return (
-      <div className="min-h-screen bg-workstation-bg">
-        <StoryNav
-          classroom={classroom}
-          hasNext={hasNext}
-          hasPrev={hasPrev}
-          oid={entry.oid}
-          onBackToSky={onBackToSky}
-          onNext={() => onNavigateRelative(1)}
-          onPrev={() => onNavigateRelative(-1)}
-          onToggleClassroom={onToggleClassroom}
-        />
-        <CaseErrorState />
+        {nav}
+        <main>
+          {indexError ? <CaseErrorState message={indexError} onRetry={onRetryIndex} />
+            : indexLoading || (entry && detail === undefined) ? <CaseLoadingState />
+              : entry ? <CaseErrorState onRetry={() => {
+                retryOid.current = entry.oid;
+                onRetryCase(entry);
+              }} retryRef={retryRef} />
+                : <StoryFallback onBackToSky={onBackToSky} />}
+        </main>
       </div>
     );
   }
@@ -505,6 +594,7 @@ export function StoryRoute({
     ? savedNote
     : mostRecentNote(entry.oid, caseVersion);
   const concealed = classroom && !note;
+  const view = requestedView === "sources" && concealed ? "chart" : requestedView ?? "chart";
   return (
     <motion.div
       animate={{ opacity: 1 }}
@@ -513,28 +603,39 @@ export function StoryRoute({
       initial={reduceMotion ? false : { opacity: 0 }}
       transition={reduceMotion ? { duration: 0 } : { duration: 0.4, ease: [0.16, 1, 0.3, 1] }}
     >
-      <StoryNav
-        classroom={classroom}
-        hasNext={hasNext}
-        hasPrev={hasPrev}
-        oid={entry.oid}
-        onBackToSky={onBackToSky}
-        onNext={() => onNavigateRelative(1)}
-        onPrev={() => onNavigateRelative(-1)}
-        onToggleClassroom={onToggleClassroom}
-      />
+      <a
+        className="sr-only z-50 bg-workstation-accent p-3 font-semibold text-workstation-bg focus:not-sr-only focus:fixed focus:left-4 focus:top-4"
+        href="#case-content"
+        onClick={(event) => {
+          event.preventDefault();
+          mainRef.current?.focus();
+        }}
+      >
+        Skip to main content
+      </a>
+      {nav}
       {/*
         Keyed on the oid so navigating between objects remounts the whole
         per-object subtree (sky cutout, charts, question blocks, expert
         expander) instead of transitioning components in place. Aladin and
         playback state never survive an object change this way.
       */}
-      <div key={entry.oid}>
+      <main className="scroll-mt-24" id="case-content" key={entry.oid} ref={mainRef} tabIndex={-1}>
         <StoryHeader concealed={concealed} date={date} entry={entry} />
         {requestedVersion && requestedVersion !== date ? (
           <p className="mx-auto max-w-3xl px-4 pb-4 text-workstation-text" role="status">The requested case version ({requestedVersion}) is not available. Showing the available case version.</p>
         ) : null}
-        {!concealed ? <CaseExports casefile={casefile} followed={followed.includes(entry.oid)} onFollow={() => onToggleFollowed(entry.oid)} studentNote={classroom ? note?.explanation : undefined} /> : null}
+        {!concealed ? (
+          <CaseExports
+            casefile={casefile}
+            followed={followed.includes(entry.oid)}
+            getChartPng={() => chartRef.current?.getPng()}
+            onFollow={() => onToggleFollowed(entry.oid)}
+            requestedVersion={requestedVersion}
+            studentNote={classroom ? note?.explanation : undefined}
+            view={view}
+          />
+        ) : null}
         <section className="bg-workstation-panel/40 px-4 pb-10 pt-10 sm:px-8 sm:pb-14 sm:pt-14">
           <div className="mx-auto max-w-4xl">
             {/* If only the cutout throws, the rest of the story (chart,
@@ -550,10 +651,13 @@ export function StoryRoute({
         </section>
         <StoryHero
           activeLightCurvePoint={activeLightCurvePoint}
-          detail={detail}
-          entry={entry}
+          casefile={casefile}
+          chartRef={chartRef}
+          concealed={concealed}
           lightCurvePoints={lightCurvePoints}
+          onChangeView={onChangeView}
           residuals={residualPoints}
+          view={view}
         />
         {classroom ? (
           <ClassroomReflection caseVersion={caseVersion} key={caseVersion ?? ""} note={note} oid={entry.oid} onSave={setSavedNote}>
@@ -569,7 +673,7 @@ export function StoryRoute({
           onBackToQueue={onBackToSky}
           onOpenCase={onOpenCase}
         /> : null}
-      </div>
+      </main>
     </motion.div>
   );
 }

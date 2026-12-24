@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { motion, useReducedMotion } from "framer-motion";
 import { initAladinHardened } from "../../lib/aladinInit";
 import { plainHeadline } from "../../lib/plainLanguage";
@@ -10,6 +10,8 @@ import { downloadJson } from "../../lib/localCaseData";
 import { buildPermalink } from "../../lib/caseExports";
 import { PipelineFunnel } from "../queue/PipelineFunnel";
 import { QueueLead } from "../queue/QueueLead";
+import { ReviewStreamPanel } from "../queue/ReviewStreamPanel";
+import { EmptyIllustration, QueueSkeleton, RouteState, stateButton } from "../RouteState";
 import type {
   CaseFileDetailMap,
   CasefileIndex,
@@ -26,6 +28,8 @@ interface SkyMainProps {
   classroom: boolean;
   followed: string[];
   onToggleClassroom: () => void;
+  headerTools: ReactNode;
+  onRetry: () => void;
 }
 
 type SkyStatus = "idle" | "loading" | "ready" | "failed";
@@ -230,11 +234,12 @@ function CaseList({ entries, onOpenCase }: { entries: CasefileIndexEntry[]; onOp
   );
 }
 
-export function SkyMain({ index, caseDetails, isLoading, error, onOpenCase, classroom, followed, onToggleClassroom }: SkyMainProps) {
+export function SkyMain({ index, caseDetails, isLoading, error, onOpenCase, classroom, followed, onToggleClassroom, headerTools, onRetry }: SkyMainProps) {
   const selectedOid = useInvestigationStore((state) => state.selectedOid);
   const setSelectedOid = useInvestigationStore((state) => state.setSelectedOid);
   const setHoveredOid = useInvestigationStore((state) => state.setHoveredOid);
   const reduceMotion = useReducedMotion();
+  const mainRef = useRef<HTMLElement | null>(null);
   const containerRef = useRef<HTMLDivElement | null>(null);
   const aladinRef = useRef<AladinLiteInstance | null>(null);
   const aladinGlobalRef = useRef<AladinLiteGlobal | null>(null);
@@ -253,6 +258,7 @@ export function SkyMain({ index, caseDetails, isLoading, error, onOpenCase, clas
   const tourStep = useTourStore((state) => state.step);
   const setTourStep = useTourStore((state) => state.setStep);
   const tourActive = !presenter && tourStep !== "done";
+  const queueTourActive = tourStep === "1" || tourStep === "2";
   // Which of the three narrative beats is showing within tour step "1".
   // Deliberately not persisted: a reload mid-opening restarts the beats.
   const [introBeat, setIntroBeat] = useState(0);
@@ -646,7 +652,19 @@ export function SkyMain({ index, caseDetails, isLoading, error, onOpenCase, clas
   }
 
   return (
-    <main>
+    <>
+      {!presenter ? (
+        <a
+          className="sr-only z-50 bg-workstation-accent p-3 font-semibold text-workstation-bg focus:not-sr-only focus:fixed focus:left-4 focus:top-4"
+          href="#queue-content"
+          onClick={(event) => {
+            event.preventDefault();
+            mainRef.current?.focus();
+          }}
+        >
+          Skip to main content
+        </a>
+      ) : null}
       {!presenter ? (
         <header className="flex flex-wrap items-center justify-between gap-3 border-b border-workstation-line bg-workstation-bg px-4 py-3 sm:px-8">
           <div className="flex items-center gap-3">
@@ -654,19 +672,55 @@ export function SkyMain({ index, caseDetails, isLoading, error, onOpenCase, clas
             <a className="argus-focus-visible text-sm text-workstation-muted hover:text-white" href={staticDemoUrl()}>About</a>
           </div>
           <div className="flex flex-wrap items-center gap-3 text-sm">
-            <button className="argus-focus-visible text-workstation-text hover:text-white" onClick={() => {
+            <button className="argus-focus-visible min-h-[44px] text-workstation-text hover:text-white" onClick={() => {
               setIntroBeat(0);
               setTourStep("1");
             }} type="button">Start tour</button>
-            <button aria-pressed={classroom} className="argus-focus-visible border border-workstation-line px-2 py-1 text-white aria-pressed:border-workstation-accent" onClick={onToggleClassroom} type="button">Classroom Mode</button>
-            <button className="argus-focus-visible border border-workstation-line px-2 py-1 text-white" onClick={() => downloadJson("argus-followed-objects.json", followed.map((oid) => ({ oid, permalink: buildPermalink(oid) })))} type="button">
+            <button aria-pressed={classroom} className="argus-focus-visible min-h-[44px] border border-workstation-line px-2 py-1 text-white aria-pressed:border-workstation-accent" onClick={onToggleClassroom} type="button">Classroom Mode</button>
+            <button className="argus-focus-visible min-h-[44px] border border-workstation-line px-2 py-1 text-white" onClick={() => downloadJson("argus-followed-objects.json", followed.map((oid) => ({ oid, permalink: buildPermalink(oid) })))} type="button">
               Export followed objects ({followed.length})
             </button>
           </div>
+          {headerTools}
         </header>
       ) : null}
+      <main id="queue-content" ref={mainRef} tabIndex={-1}>
+      {isLoading || error || entries.length === 0 ? (
+        <RouteState>
+          {isLoading ? (
+            <>
+              <p className="font-semibold text-white" role="status">Loading flagged objects…</p>
+              <QueueSkeleton />
+            </>
+          ) : error ? (
+            <>
+              <p className="text-sm text-workstation-red" role="alert">{error}</p>
+              <button className={stateButton} onClick={onRetry} type="button">Retry</button>
+            </>
+          ) : (
+            <>
+              <EmptyIllustration />
+              {index?.pipeline_funnel ? <PipelineFunnel index={index} /> : null}
+              <p className="text-sm text-workstation-muted" role="status">No case files are queued for review.</p>
+              <button className={stateButton} onClick={onRetry} type="button">Refresh queue</button>
+            </>
+          )}
+        </RouteState>
+      ) : (
+      <>
       {!presenter && entries[0] ? (
         <QueueLead classroom={classroom} detail={caseDetails[entries[0].oid]} entry={entries[0]} sample={Boolean(index?.sample_data)} />
+      ) : null}
+      {!presenter && entries.length > 0 ? (
+        <div hidden={queueTourActive}>
+          <ReviewStreamPanel
+            classroom={classroom}
+            entries={entries}
+            onOpenCase={openCaseFromList}
+            sample={Boolean(index?.sample_data)}
+            shortcutsEnabled={!queueTourActive}
+          />
+        </div>
       ) : null}
     <div className="argus-sky-root relative h-screen w-full overflow-hidden bg-workstation-bg text-workstation-text">
       {/*
@@ -715,28 +769,6 @@ export function SkyMain({ index, caseDetails, isLoading, error, onOpenCase, clas
         />
       ) : null}
 
-      {isLoading ? (
-        <div className="absolute inset-0 flex items-center justify-center bg-workstation-bg/80">
-          <p className="font-mono text-sm uppercase tracking-[0.18em] text-workstation-muted" role="status">
-            Loading flagged objects…
-          </p>
-        </div>
-      ) : null}
-
-      {error ? (
-        <div className="absolute inset-0 flex items-center justify-center bg-workstation-bg/80 px-6 text-center">
-          <p className="max-w-md text-sm leading-6 text-workstation-red" role="alert">{error}</p>
-        </div>
-      ) : null}
-
-      {!isLoading && !error && entries.length === 0 ? (
-        <div className="absolute inset-0 flex items-center justify-center px-6 text-center">
-          <div>
-            {index?.pipeline_funnel && status !== "failed" ? <PipelineFunnel index={index} /> : null}
-            <p className="text-sm text-workstation-muted" role="status">No case files are queued for review.</p>
-          </div>
-        </div>
-      ) : null}
 
       {status === "failed" && !isLoading && !error ? (
         <div className="absolute inset-x-0 bottom-0 top-16 z-20 overflow-auto p-6">
@@ -750,7 +782,7 @@ export function SkyMain({ index, caseDetails, isLoading, error, onOpenCase, clas
                 astronomy service). The flagged objects below are still available.
               </p>
               <button
-                className="argus-focus-visible mt-4 border border-workstation-accent bg-workstation-accent/15 px-4 py-2 font-mono text-xs uppercase tracking-[0.22em] text-white hover:bg-workstation-accent/25"
+              className="argus-focus-visible mt-4 min-h-[44px] border border-workstation-accent bg-workstation-accent/15 px-4 py-2 font-mono text-xs uppercase tracking-[0.22em] text-white hover:bg-workstation-accent/25"
                 onClick={() => {
                   setStatus("loading");
                   setReloadKey((value) => value + 1);
@@ -786,7 +818,7 @@ export function SkyMain({ index, caseDetails, isLoading, error, onOpenCase, clas
           <button
             aria-controls="argus-case-list"
             aria-expanded={caseListOpen}
-            className="pointer-events-auto argus-focus-visible border border-workstation-line bg-workstation-bg/90 px-3 py-2 font-mono text-xs uppercase tracking-[0.18em] text-white hover:border-workstation-accent"
+            className="pointer-events-auto argus-focus-visible min-h-[44px] border border-workstation-line bg-workstation-bg/90 px-3 py-2 font-mono text-xs uppercase tracking-[0.18em] text-white hover:border-workstation-accent"
             onClick={() => setCaseListOpen((value) => !value)}
             type="button"
           >
@@ -1036,6 +1068,9 @@ export function SkyMain({ index, caseDetails, isLoading, error, onOpenCase, clas
         </div>
       ) : null}
     </div>
-    </main>
+      </>
+      )}
+      </main>
+    </>
   );
 }

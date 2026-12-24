@@ -4,6 +4,14 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Argus Workstation</title>
+    <script>
+      (() => {
+        let theme;
+        try { theme = localStorage.getItem("argus.theme.v1"); } catch {}
+        document.documentElement.dataset.theme = theme === "light" || theme === "dark"
+          ? theme : matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+      })();
+    </script>
   <link rel="canonical" href="https://greg-oyan.github.io/argus/workstation/">
 <meta name="author" content="Greg Oyan">
 <meta name="description" content="Greg Oyan built a Python pipeline and a React workstation that turn public sky-survey observations into case files for review.">
@@ -18,7 +26,7 @@
 </head>
   <body>
     <div id="root"><p>Greg Oyan built a Python pipeline and a React workstation that turn public sky-survey observations into case files for review.</p></div>
-    <small style="display:block;font:12px/1.5 system-ui;margin:4px 0">Built by <a href="https://greg-oyan.github.io/" style="color:inherit">Greg Oyan</a></small>
+    <footer><small style="display:block;font:12px/1.5 system-ui;margin:4px 0">Built by <a href="https://greg-oyan.github.io/" style="color:inherit">Greg Oyan</a></small></footer>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

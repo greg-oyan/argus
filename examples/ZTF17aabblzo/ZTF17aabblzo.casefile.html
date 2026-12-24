@@ -36,7 +36,7 @@ h4 { margin: 18px 0 8px; }
 }
 .headline { font-size: 1.1rem; font-weight: 700; margin-top: 0; }
 .lede { font-size: 1.02rem; color: #334e68; }
-.muted { color: #627d98; }
+.muted { color: #52606d; }
 .caveat {
   color: #52606d;
   background: #f0f4f8;
@@ -60,7 +60,8 @@ h4 { margin: 18px 0 8px; }
   gap: 8px 18px;
 }
 .facts dt { font-weight: 700; color: #334e68; }
-.facts dd { margin: 0; }
+.facts dd { margin: 0; overflow-wrap: anywhere; }
+.table-scroll { max-width: 100%; overflow-x: auto; }
 .kv { width: 100%; border-collapse: collapse; margin: 10px 0 16px; }
 .kv th, .kv td {
   border-bottom: 1px solid #e4e7eb;
@@ -92,7 +93,7 @@ h4 { margin: 18px 0 8px; }
   background: #fff;
 }
 .figure-card figcaption { margin-top: 6px; color: #52606d; font-size: 0.95rem; }
-footer { color: #627d98; font-size: 0.9rem; margin-top: 28px; text-align: center; }
+footer { color: #52606d; font-size: 0.9rem; margin-top: 28px; text-align: center; }
 </style>
 </head>
 <body>
@@ -170,8 +171,8 @@ footer { color: #627d98; font-size: 0.9rem; margin-top: 28px; text-align: center
 <dt>Time span days</dt><dd>2865.02</dd>
 <dt>Most recent detection MJD</dt><dd>59202.2</dd>
 <dt>Longest detection gap days</dt><dd>334.047</dd>
-</dl><h3>Per-Filter Summary</h3><table class="kv"><thead><tr><th>Filter</th><th>Detections</th><th>Non-detections</th><th>Mag min</th><th>Mag max</th><th>Delta mag</th></tr></thead><tbody><tr><td>g</td><td>2</td><td>95</td><td>16.9572</td><td>17.1118</td><td>0.154563</td></tr>
-<tr><td>r</td><td>1</td><td>151</td><td>16.7861</td><td>16.7861</td><td>0</td></tr></tbody></table>
+</dl><h3>Per-Filter Summary</h3><div class="table-scroll" role="region" aria-label="Per-filter summary table" tabindex="0"><table class="kv"><thead><tr><th>Filter</th><th>Detections</th><th>Non-detections</th><th>Mag min</th><th>Mag max</th><th>Delta mag</th></tr></thead><tbody><tr><td>g</td><td>2</td><td>95</td><td>16.9572</td><td>17.1118</td><td>0.154563</td></tr>
+<tr><td>r</td><td>1</td><td>151</td><td>16.7861</td><td>16.7861</td><td>0</td></tr></tbody></table></div>
 </section>
 <section class="section">
 <h2>Feature Summary</h2>
@@ -180,7 +181,7 @@ footer { color: #627d98; font-size: 0.9rem; margin-top: 28px; text-align: center
 <dt>Band</dt><dd>r</dd>
 <dt>Status</dt><dd>insufficient_data</dd>
 <dt>Usable points</dt><dd>1</dd>
-</dl><h3>Feature Values</h3><p class="muted">None recorded.</p><h3>Feature Diagnostics</h3><table class="kv"><tbody>
+</dl><h3>Feature Values</h3><p class="muted">None recorded.</p><h3>Feature Diagnostics</h3><div class="table-scroll" role="region" aria-label="Feature diagnostics table" tabindex="0"><table class="kv"><tbody>
 <tr><th>cadence_sensitive_maximum_slope</th><td>False</td></tr>
 <tr><th>cadence_sensitive_slope_threshold_days</th><td>0.05</td></tr>
 <tr><th>maximum_slope_pair_delta_mag</th><td>Not available.</td></tr>
@@ -189,7 +190,7 @@ footer { color: #627d98; font-size: 0.9rem; margin-top: 28px; text-align: center
 <tr><th>maximum_slope_pair_value_mag_per_day</th><td>Not available.</td></tr>
 <tr><th>minimum_delta_time_days</th><td>Not available.</td></tr>
 <tr><th>minimum_delta_time_minutes</th><td>Not available.</td></tr>
-</tbody></table><dl class="facts">
+</tbody></table></div><dl class="facts">
 <dt>Interpretation</dt><dd>Standardized light-curve features were not computed for r-band: only 1 usable detection(s) were available, below the minimum of 5.</dd>
 <dt>Caveat</dt><dd>Feature values are descriptive summaries only and do not identify the object type.</dd>
 </dl>
@@ -213,7 +214,7 @@ footer { color: #627d98; font-size: 0.9rem; margin-top: 28px; text-align: center
 <li>Catalog-context status is not_requested; external context remains limited.</li>
 <li>Tensor coverage is sparse: 96% of band/time bins are masked.</li>
 <li>This deterministic assessment supports review triage only. It is not a classification, model verdict, or claim about physical identity.</li>
-</ul><h3>Input Summary</h3><table class="kv"><tbody>
+</ul><h3>Input Summary</h3><div class="table-scroll" role="region" aria-label="Input summary table" tabindex="0"><table class="kv"><tbody>
 <tr><th>bands_present</th><td>[&quot;g&quot;, &quot;r&quot;]</td></tr>
 <tr><th>brightest_to_median_delta_mag</th><td>{&quot;g&quot;: 0.077281499999998, &quot;r&quot;: 0.0}</td></tr>
 <tr><th>confidence_tier</th><td>limited</td></tr>
@@ -238,7 +239,7 @@ footer { color: #627d98; font-size: 0.9rem; margin-top: 28px; text-align: center
 <tr><th>time_span_days</th><td>2865.02</td></tr>
 <tr><th>variability_behavior_hint</th><td>Not available.</td></tr>
 <tr><th>variability_texture_status</th><td>insufficient_data</td></tr>
-</tbody></table><p class="caveat"><strong>Caveat:</strong> This deterministic assessment supports review triage only. It is not a classification, model verdict, or claim about physical identity.</p>
+</tbody></table></div><p class="caveat"><strong>Caveat:</strong> This deterministic assessment supports review triage only. It is not a classification, model verdict, or claim about physical identity.</p>
 </section>
 <section class="section">
 <h2>Comparison Summary</h2>
@@ -255,9 +256,9 @@ footer { color: #627d98; font-size: 0.9rem; margin-top: 28px; text-align: center
 <dt>Model type</dt><dd>gaussian_bump</dd>
 <dt>Filter used</dt><dd>r</dd>
 <dt>Status</dt><dd>insufficient_data</dd>
-</dl><h4>Parameters</h4><p class="muted">None recorded.</p><h4>Fit Metrics</h4><table class="kv"><tbody>
+</dl><h4>Parameters</h4><p class="muted">None recorded.</p><h4>Fit Metrics</h4><div class="table-scroll" role="region" aria-label="Gaussian bump (r-band) fit metrics table" tabindex="0"><table class="kv"><tbody>
 <tr><th>n_points</th><td>1</td></tr>
-</tbody></table><h4>Residual Summary</h4><ul>
+</tbody></table></div><h4>Residual Summary</h4><ul>
 <li>Only 1 detection(s) in r-band — below the minimum of 5 required to fit a 4-parameter Gaussian bump.</li>
 </ul><dl class="facts">
 <dt>Interpretation</dt><dd>No comparator was fit in r-band: not enough detections survive the quality cut.</dd>
@@ -266,10 +267,10 @@ footer { color: #627d98; font-size: 0.9rem; margin-top: 28px; text-align: center
 <dt>Model type</dt><dd>variability_texture</dd>
 <dt>Filter used</dt><dd>r</dd>
 <dt>Status</dt><dd>insufficient_data</dd>
-</dl><h4>Parameters</h4><p class="muted">None recorded.</p><h4>Fit Metrics</h4><table class="kv"><tbody>
+</dl><h4>Parameters</h4><p class="muted">None recorded.</p><h4>Fit Metrics</h4><div class="table-scroll" role="region" aria-label="Variability texture (r-band) fit metrics table" tabindex="0"><table class="kv"><tbody>
 <tr><th>minimum_points</th><td>5</td></tr>
 <tr><th>n_points</th><td>1</td></tr>
-</tbody></table><h4>Residual Summary</h4><ul>
+</tbody></table></div><h4>Residual Summary</h4><ul>
 <li>Only 1 detection(s) in r-band - below the minimum of 5 required for the variability texture summary.</li>
 </ul><dl class="facts">
 <dt>Interpretation</dt><dd>The r-band variability check was not computed: only 1 detection(s) were available, below the minimum of 5. This does not support a conclusion about the light-curve shape.</dd>
@@ -278,14 +279,14 @@ footer { color: #627d98; font-size: 0.9rem; margin-top: 28px; text-align: center
 <dt>Model type</dt><dd>sncosmo_template_probe</dd>
 <dt>Filter used</dt><dd>g,r</dd>
 <dt>Status</dt><dd>insufficient_data</dd>
-</dl><h4>Parameters</h4><p class="muted">None recorded.</p><h4>Fit Metrics</h4><table class="kv"><tbody>
+</dl><h4>Parameters</h4><p class="muted">None recorded.</p><h4>Fit Metrics</h4><div class="table-scroll" role="region" aria-label="sncosmo template probe fit metrics table" tabindex="0"><table class="kv"><tbody>
 <tr><th>bands_used</th><td>[&quot;g&quot;, &quot;r&quot;]</td></tr>
 <tr><th>magnitude_system</th><td>ab</td></tr>
 <tr><th>model_family</th><td>sncosmo_template_family</td></tr>
 <tr><th>n_points</th><td>3</td></tr>
 <tr><th>template_name</th><td>hsiao</td></tr>
 <tr><th>zeropoint</th><td>25</td></tr>
-</tbody></table><h4>Residual Summary</h4><ul>
+</tbody></table></div><h4>Residual Summary</h4><ul>
 <li>Only 3 usable detection(s) after filtering invalid magnitude/error values.</li>
 </ul><dl class="facts">
 <dt>Interpretation</dt><dd>sncosmo template fitting was not attempted because the available detections are not sufficient for a reliable template-family comparison.</dd>

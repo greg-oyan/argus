@@ -146,6 +146,9 @@ def test_html_renderer_with_full_case_file():
     assert "Uncertainty and Recommended Next Checks" in html
     assert "Schema version" in html
     assert "<script" not in html.lower()
+    assert html.count('<table class="kv">') == html.count('<div class="table-scroll" role="region"')
+    assert 'aria-label="Per-filter summary table" tabindex="0"><table class="kv">' in html
+    assert ".table-scroll { max-width: 100%; overflow-x: auto; }" in html
 
 
 def test_html_renderer_handles_missing_optional_fields():

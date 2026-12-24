@@ -1,3 +1,5 @@
+import { QueueSkeleton } from "../RouteState";
+
 export function CaseLoadingState() {
   return (
     <div className="m-4 flex h-full min-h-[320px] items-center justify-center border border-dashed border-workstation-line bg-workstation-panel/60 p-8 text-center" role="status">
@@ -9,6 +11,7 @@ export function CaseLoadingState() {
           Fetching the public case-file JSON for linked evidence views. The workstation shell
           remains available while the artifact loads.
         </p>
+        <QueueSkeleton />
       </div>
     </div>
   );

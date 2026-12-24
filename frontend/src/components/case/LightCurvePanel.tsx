@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useImperativeHandle, useMemo, useRef, useState, type Ref } from "react";
 import type { EChartsOption } from "echarts";
 import ReactECharts from "echarts-for-react";
 import { useReducedMotion } from "framer-motion";
@@ -35,6 +35,11 @@ interface LightCurvePanelProps {
   isComparatorFocused?: boolean;
   hasResidualField?: boolean;
   storyMode?: boolean;
+  ref?: Ref<LightCurveHandle>;
+}
+
+export interface LightCurveHandle {
+  getPng: () => string | undefined;
 }
 
 function bandColor(band: string | null): string {
@@ -107,6 +112,7 @@ export function LightCurvePanel({
   isComparatorFocused = false,
   hasResidualField = false,
   storyMode = false,
+  ref,
 }: LightCurvePanelProps) {
   const hoveredPointId = useInvestigationStore((state) => state.hoveredPointId);
   const selectedPointId = useInvestigationStore((state) => state.selectedPointId);
@@ -120,6 +126,14 @@ export function LightCurvePanel({
   const clearSelectedPointId = useInvestigationStore((state) => state.clearSelectedPointId);
   const reduceMotion = useReducedMotion();
   const animateInitialRef = useRef(true);
+  const chartRef = useRef<ReactECharts>(null);
+  useImperativeHandle(ref, () => ({
+    getPng: () => chartRef.current?.getEchartsInstance().getDataURL({
+      type: "png",
+      pixelRatio: 2,
+      backgroundColor: chartColors.panel,
+    }),
+  }), []);
   const [isPlaying, setIsPlaying] = useState(false);
   const [playbackMjd, setPlaybackMjd] = useState<number | null>(null);
   const bounds = useMemo(() => timeBounds(points), [points]);
@@ -514,8 +528,9 @@ export function LightCurvePanel({
           }}
           onEvents={onEvents}
           option={option}
-          opts={{ renderer: "svg" }}
-          style={{ height: "100%", minHeight: 270, width: "100%" }}
+          opts={{ renderer: storyMode ? "canvas" : "svg" }}
+          ref={chartRef}
+          style={{ backgroundColor: chartColors.panel, height: "100%", minHeight: 270, width: "100%" }}
         />
       </div>
     </section>

@@ -1,13 +1,16 @@
 import { lazy, Suspense, useCallback, useEffect, useState } from "react";
 import { ErrorBoundary, RouteErrorFallback } from "./components/ErrorBoundary";
 import { CaseLoadingState } from "./components/case/CaseLoadingState";
+import { CommandPalette, type PaletteAction } from "./components/CommandPalette";
+import { ShortcutSheet } from "./components/ShortcutSheet";
 import { SkyMain } from "./components/sky/SkyMain";
 import { loadCasefileIndex } from "./lib/casefileIndex";
-import { loadCaseFileDetails } from "./lib/casefileLoader";
-import { buildPermalink } from "./lib/caseExports";
-import { readFollowed, writeFollowed } from "./lib/localCaseData";
+import { loadCaseFileDetail, loadCaseFileDetails } from "./lib/casefileLoader";
+import { buildPermalink, caseVersionDate, isCaseView, type CaseView } from "./lib/caseExports";
+import { mostRecentNote, readFollowed, writeFollowed } from "./lib/localCaseData";
+import { useTheme } from "./lib/theme";
 import { useInvestigationStore } from "./stores/investigationStore";
-import type { CaseFileDetailMap, CasefileIndex } from "./types/casefile";
+import type { CaseFileDetailMap, CasefileIndex, CasefileIndexEntry } from "./types/casefile";
 
 const StoryRoute = lazy(() =>
   import("./routes/StoryRoute").then((module) => ({ default: module.StoryRoute })),
@@ -15,7 +18,7 @@ const StoryRoute = lazy(() =>
 
 type Route =
   | { mode: "queue"; oid: null }
-  | { mode: "case"; oid: string | null; version: string | null };
+  | { mode: "case"; oid: string | null; version: string | null; view?: CaseView };
 
 function readRoute(): Route {
   const hash = window.location.hash.replace(/^#\/?/, "");
@@ -24,7 +27,9 @@ function readRoute(): Route {
   if (mode === "case") {
     let oid = encodedOid ?? "";
     try { oid = decodeURIComponent(oid); } catch { /* Keep the unmatched route. */ }
-    return { mode: "case", oid: oid || null, version: new URLSearchParams(query).get("v") };
+    const params = new URLSearchParams(query);
+    const view = params.get("view");
+    return { mode: "case", oid: oid || null, version: params.get("v"), view: isCaseView(view) ? view : undefined };
   }
   return { mode: "queue", oid: null };
 }
@@ -41,6 +46,12 @@ function inClassroomMode() {
   return new URLSearchParams(window.location.search).get("mode") === "classroom";
 }
 
+function isEditable(target: EventTarget | null) {
+  return target instanceof HTMLElement && (
+    target.isContentEditable || Boolean(target.closest("input, textarea, select, [role='textbox']"))
+  );
+}
+
 export default function App() {
   const [index, setIndex] = useState<CasefileIndex | null>(null);
   const [caseDetails, setCaseDetails] = useState<CaseFileDetailMap>({});
@@ -49,6 +60,10 @@ export default function App() {
   const [route, setRoute] = useState<Route>(() => readRoute());
   const [classroom, setClassroom] = useState(inClassroomMode);
   const [followed, setFollowed] = useState(readFollowed);
+  const [overlay, setOverlay] = useState<"palette" | "shortcuts" | null>(null);
+  const [refresh, setRefresh] = useState(0);
+  const [announcement, setAnnouncement] = useState("");
+  const { theme, toggleTheme } = useTheme();
   const selectedOid = useInvestigationStore((state) => state.selectedOid);
   const setSelectedOid = useInvestigationStore((state) => state.setSelectedOid);
 
@@ -74,6 +89,35 @@ export default function App() {
     else url.searchParams.set("mode", "classroom");
     window.history.replaceState(null, "", url);
     setClassroom(!classroom);
+    setAnnouncement(classroom ? "Classroom mode off." : "Classroom mode on.");
+  }
+
+  function changeCaseView(view: CaseView) {
+    if (route.mode !== "case") return;
+    const oid = route.oid ?? selectedOid;
+    if (!oid) return;
+    const url = new URL(window.location.href);
+    url.hash = buildPermalink(oid, route.version ?? undefined, view);
+    window.history.replaceState(null, "", url);
+    setRoute(readRoute());
+    setAnnouncement(`${view[0].toUpperCase()}${view.slice(1)} view selected.`);
+  }
+
+  function retryIndex() {
+    setError(null);
+    setIsLoading(true);
+    setAnnouncement("");
+    setRefresh((value) => value + 1);
+  }
+
+  function retryCase(entry: CasefileIndexEntry) {
+    const oid = entry.oid;
+    setCaseDetails(({ [oid]: _failed, ...details }) => details);
+    setAnnouncement("");
+    void loadCaseFileDetail(entry).then((detail) => {
+      setCaseDetails((details) => ({ ...details, [oid]: detail }));
+      if (detail) setAnnouncement(`Case ${oid} reloaded.`);
+    });
   }
 
   function toggleFollowed(oid: string) {
@@ -91,6 +135,7 @@ export default function App() {
         if (!mounted) return;
         setIndex(data);
         setError(null);
+        if (refresh && data.entries.length) setAnnouncement("Review queue reloaded.");
         if (!useInvestigationStore.getState().selectedOid && data.entries[0]) {
           setSelectedOid(data.entries[0].oid);
         }
@@ -107,7 +152,7 @@ export default function App() {
     return () => {
       mounted = false;
     };
-  }, [setSelectedOid]);
+  }, [refresh, setSelectedOid]);
 
   useEffect(() => {
     if (!index) {
@@ -130,7 +175,7 @@ export default function App() {
     if (route.mode === "case" && route.oid) {
       setSelectedOid(route.oid);
     }
-  }, [route, setSelectedOid]);
+  }, [route.mode, route.oid, setSelectedOid]);
 
   useEffect(() => window.scrollTo(0, 0), [route.mode, route.oid]);
 
@@ -144,26 +189,22 @@ export default function App() {
   }, [route.mode, route.oid, selectedOid]);
 
   useEffect(() => {
-    if (route.mode !== "case") {
-      return undefined;
-    }
-    const handleEsc = (event: KeyboardEvent) => {
-      if (event.key !== "Escape") {
-        return;
+    const handleShortcut = (event: KeyboardEvent) => {
+      if (event.defaultPrevented || event.isComposing) return;
+      if (!event.repeat && !event.altKey && (event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") {
+        event.preventDefault();
+        setOverlay(overlay === "palette" ? null : "palette");
+      } else if (!overlay && !event.repeat && !event.ctrlKey && !event.metaKey && !event.altKey && event.key === "?" && !isEditable(event.target)) {
+        event.preventDefault();
+        setOverlay("shortcuts");
+      } else if (!overlay && route.mode === "case" && event.key === "Escape" && !isEditable(event.target)) {
+        event.preventDefault();
+        navigateToQueue();
       }
-      const target = event.target;
-      if (target instanceof HTMLElement) {
-        const tag = target.tagName;
-        if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || target.isContentEditable) {
-          return;
-        }
-      }
-      event.preventDefault();
-      navigateToQueue();
     };
-    window.addEventListener("keydown", handleEsc);
-    return () => window.removeEventListener("keydown", handleEsc);
-  }, [route.mode]);
+    window.addEventListener("keydown", handleShortcut, true);
+    return () => window.removeEventListener("keydown", handleShortcut, true);
+  }, [overlay, route.mode]);
 
   const navigateRelative = useCallback(
     (delta: number) => {
@@ -197,7 +238,48 @@ export default function App() {
     navigateToQueue();
   };
 
+  function switchTheme() {
+    const next = toggleTheme();
+    setAnnouncement(next === "light" ? "Light theme enabled." : "Dark theme enabled.");
+  }
+
+  const button = "argus-focus-visible min-h-11 border border-workstation-line px-2 text-sm text-white hover:border-workstation-accent";
+  const headerTools = (
+    <div aria-label="Workstation tools" className="flex items-center gap-2" role="group">
+      <button aria-haspopup="dialog" aria-keyshortcuts="Control+K Meta+K" className={button} onClick={() => setOverlay("palette")} type="button">
+        Search <kbd className="ml-1 text-xs text-workstation-muted">Ctrl+K</kbd>
+      </button>
+      <button aria-haspopup="dialog" aria-keyshortcuts="Shift+/" aria-label="Keyboard shortcuts" className={button + " min-w-11"} onClick={() => setOverlay("shortcuts")} type="button">?</button>
+      <button aria-pressed={theme === "light"} className={button + " aria-pressed:border-workstation-accent aria-pressed:bg-workstation-accent/15"} onClick={switchTheme} type="button">
+        Light theme
+      </button>
+    </div>
+  );
+  const run = (action: () => void) => () => { setOverlay(null); action(); };
+  const activeOid = route.oid ?? selectedOid;
+  const activeDetail = activeOid ? caseDetails[activeOid] : undefined;
+  const activeEntry = index?.entries.find(({ oid }) => oid === activeOid);
+  const sourcesAvailable = !classroom || Boolean(activeDetail && activeOid && mostRecentNote(activeOid, caseVersionDate({
+    generated_at: activeDetail.generated_at ?? activeEntry?.generated_at,
+    source_date: activeDetail.source_date ?? activeEntry?.source_date,
+  }) ?? null));
+  const actions: PaletteAction[] = [
+    { label: "Go to Queue", shortcut: route.mode === "case" ? "Esc" : undefined, run: run(navigateToQueue) },
+    { label: "Open Shortcuts", shortcut: "?", run: () => setOverlay("shortcuts") },
+    { label: "Toggle Light/Dark Theme", run: run(switchTheme) },
+    { label: "Toggle Classroom Mode", run: run(toggleClassroom) },
+  ];
+  if (route.mode === "case" && activeDetail) {
+    actions.push(
+      { label: "Switch to Chart", run: run(() => changeCaseView("chart")) },
+      { label: "Switch to Table", run: run(() => changeCaseView("table")) },
+    );
+    if (sourcesAvailable) actions.push({ label: "Switch to Sources", run: run(() => changeCaseView("sources")) });
+  }
+
   return (
+    <>
+    <p aria-live="polite" className="sr-only">{announcement}</p>
     <ErrorBoundary
       fallback={(reset) => (
         <RouteErrorFallback
@@ -214,10 +296,12 @@ export default function App() {
           classroom={classroom}
           caseDetails={caseDetails}
           error={error}
+          headerTools={headerTools}
           index={index}
           isLoading={isLoading}
           followed={followed}
           onOpenCase={navigateToCase}
+          onRetry={retryIndex}
           onToggleClassroom={toggleClassroom}
         />
       ) : (
@@ -226,17 +310,40 @@ export default function App() {
             caseDetails={caseDetails}
             classroom={classroom}
             followed={followed}
+            headerTools={headerTools}
             index={index}
+            indexError={error}
+            indexLoading={isLoading}
             oid={route.oid ?? selectedOid}
             onBackToSky={navigateToQueue}
+            onChangeView={changeCaseView}
             onNavigateRelative={navigateRelative}
             onOpenCase={navigateToCase}
+            onRetryCase={retryCase}
+            onRetryIndex={retryIndex}
             onToggleClassroom={toggleClassroom}
             onToggleFollowed={toggleFollowed}
             requestedVersion={route.version}
+            requestedView={route.view}
           />
         </Suspense>
       )}
     </ErrorBoundary>
+    {overlay === "palette" && (
+      <CommandPalette
+        actions={actions}
+        classroom={classroom}
+        details={caseDetails}
+        entries={index?.entries ?? []}
+        onClose={() => setOverlay(null)}
+        onOpenCase={(oid) => {
+          setOverlay(null);
+          navigateToCase(oid);
+          setAnnouncement(`Opened case ${oid}.`);
+        }}
+      />
+    )}
+    {overlay === "shortcuts" && <ShortcutSheet onClose={() => setOverlay(null)} />}
+    </>
   );
 }

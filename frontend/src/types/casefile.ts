@@ -148,6 +148,9 @@ export interface LightCurvePoint {
   band?: string;
   mag?: number;
   magerr?: number | null;
+  flags?: unknown;
+  quality_flags?: unknown;
+  flag?: unknown;
 }
 
 export interface ModelComparison {
@@ -183,6 +186,7 @@ export interface CaseFileDetail {
   generated_at?: string;
   source_date?: string;
   source_survey?: string | null;
+  available_data_sources?: string[];
   source_provenance?: { broker?: string; survey?: string } | null;
   classification?: Record<string, unknown> | null;
   classification_metadata?: CasefileIndexEntry["classification_metadata"];
