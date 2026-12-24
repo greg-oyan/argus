@@ -47,6 +47,12 @@ test("keeps pinned observations and leaves modified arrows to the browser", asyn
   await table.press("ArrowLeft");
   await expect(page).toHaveURL(`${CASE}?view=chart`);
   await expect(pinned).toBeVisible();
+
+  await page.getByRole("button", { name: "Back to sky" }).click();
+  await page.getByRole("link", { name: "Inspect full case" }).click();
+  await expect(page).toHaveURL(CASE);
+  await page.getByRole("button", { name: "Open expert view" }).click();
+  await expect(page.getByText("no point focus", { exact: true })).toBeVisible();
 });
 
 for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 }]) {

@@ -172,7 +172,7 @@ export default function App() {
   }, [index]);
 
   useEffect(() => {
-    if (route.mode === "case" && route.oid && route.oid !== useInvestigationStore.getState().selectedOid) {
+    if (route.mode === "case" && route.oid) {
       setSelectedOid(route.oid);
     }
   }, [route.mode, route.oid, setSelectedOid]);
