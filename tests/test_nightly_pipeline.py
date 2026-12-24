@@ -84,6 +84,7 @@ def test_refresh_removes_stale_plots_and_flat_exports(monkeypatch, paths, broker
     bundle.mkdir(parents=True)
     stale = {bundle / f"{oid}.{suffix}.png" for suffix in ("lightcurve", "residuals")}
     stale.update(output / f"{oid}.casefile.{suffix}" for suffix in ("json", "md", "html"))
+    stale.add(output / f"{oid}.json")
     legacy = json.dumps({"oid": oid, "schema_version": "1.11", "detection_count": 3})
     for path in stale | {bundle / f"{oid}.casefile.json"}:
         path.write_text(legacy, encoding="utf-8")

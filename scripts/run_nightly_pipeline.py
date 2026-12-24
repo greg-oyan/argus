@@ -119,8 +119,8 @@ def _build_batch(
         data = case.to_dict()
         folder = stage / obj.oid
         path = folder / f"{obj.oid}.casefile.json"
-        for suffix in (".json", ".md", ".html"):
-            artifact = stage / path.with_suffix(suffix).name
+        for suffix in (".json", ".casefile.json", ".casefile.md", ".casefile.html"):
+            artifact = stage / f"{obj.oid}{suffix}"
             if artifact.is_file():
                 artifact.unlink()
                 removed.add(artifact.relative_to(stage))
