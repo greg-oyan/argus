@@ -75,13 +75,20 @@ def _bullet_list(items: list[Any]) -> str:
     return "<ul>\n" + "\n".join(f"<li>{_h(item)}</li>" for item in items) + "\n</ul>"
 
 
-def _dict_table(values: dict[str, Any] | None) -> str:
+def _scroll_table(table: str, label: str) -> str:
+    return f'<div class="table-scroll" role="region" aria-label="{_h(label)}" tabindex="0">{table}</div>'
+
+
+def _dict_table(values: dict[str, Any] | None, label: str) -> str:
     if not values:
         return '<p class="muted">None recorded.</p>'
     rows = []
     for key in sorted(values):
         rows.append(f"<tr><th>{_h(key)}</th><td>{_h(values[key])}</td></tr>")
-    return '<table class="kv"><tbody>\n' + "\n".join(rows) + "\n</tbody></table>"
+    return _scroll_table(
+        '<table class="kv"><tbody>\n' + "\n".join(rows) + "\n</tbody></table>",
+        label,
+    )
 
 
 def _figure_alt_text(path: Path) -> str:
@@ -191,7 +198,7 @@ def _render_classification_metadata(metadata: dict[str, Any] | None) -> str:
             '<p class="caveat">Any external labels shown here are metadata only, not Argus conclusions.</p>'
         )
     else:
-        body = _dict_table(metadata)
+        body = _dict_table(metadata, "Classification metadata table")
         body += '<p class="caveat">External labels are metadata only, not Argus conclusions.</p>'
     return _section("Classification Metadata", body)
 
@@ -217,8 +224,8 @@ def _render_light_curve_summary(summary: Any) -> str:
         "</tr></thead><tbody>"
         + "\n".join(per_filter)
         + "</tbody></table>"
-        if per_filter else '<p class="muted">No per-filter summary recorded.</p>'
     )
+    table = _scroll_table(table, "Per-filter summary table") if per_filter else '<p class="muted">No per-filter summary recorded.</p>'
     body = _definition_list([
         ("Detections", _field(summary, "n_detections")),
         ("Non-detections", _field(summary, "n_non_detections")),
@@ -242,13 +249,13 @@ def _render_feature_summary(feature_summary: Any) -> str:
         ("Status", _field(feature_summary, "status")),
         ("Usable points", _field(feature_summary, "n_points")),
     ])
-    body += "<h3>Feature Values</h3>" + _dict_table(_field(feature_summary, "features") or {})
+    body += "<h3>Feature Values</h3>" + _dict_table(_field(feature_summary, "features") or {}, "Feature values table")
     quality_notes = _as_list(_field(feature_summary, "feature_quality_notes"))
     if quality_notes:
         body += "<h3>Feature Quality Notes</h3>" + _bullet_list(quality_notes)
     diagnostics = _field(feature_summary, "feature_diagnostics") or {}
     if diagnostics:
-        body += "<h3>Feature Diagnostics</h3>" + _dict_table(diagnostics)
+        body += "<h3>Feature Diagnostics</h3>" + _dict_table(diagnostics, "Feature diagnostics table")
     body += _definition_list([
         ("Interpretation", _field(feature_summary, "interpretation")),
         ("Caveat", _field(feature_summary, "caveat")),
@@ -274,7 +281,7 @@ def _render_anomaly_assessment(assessment: Any) -> str:
     ])
     body += "<h3>Drivers</h3>" + _bullet_list(_as_list(_field(assessment, "drivers")))
     body += "<h3>Cautions</h3>" + _bullet_list(_as_list(_field(assessment, "cautions")))
-    body += "<h3>Input Summary</h3>" + _dict_table(_field(assessment, "input_summary") or {})
+    body += "<h3>Input Summary</h3>" + _dict_table(_field(assessment, "input_summary") or {}, "Input summary table")
     body += f'<p class="caveat"><strong>Caveat:</strong> {_h(_field(assessment, "caveat"))}</p>'
     return _section("Evidence Triage Assessment", body)
 
@@ -297,16 +304,17 @@ def _render_model_comparisons(comparisons: list[Any]) -> str:
         return _section("Model Comparisons", '<p class="muted">No model comparisons are present.</p>')
     blocks = []
     for comparison in comparisons:
+        title = _field(comparison, "name", "Model comparison")
         body = _definition_list([
             ("Model type", _field(comparison, "model_type")),
             ("Filter used", _field(comparison, "filter_used")),
             ("Status", _field(comparison, "status")),
         ])
-        body += "<h4>Parameters</h4>" + _dict_table(_field(comparison, "parameters") or {})
-        body += "<h4>Fit Metrics</h4>" + _dict_table(_field(comparison, "fit_metrics") or {})
+        body += "<h4>Parameters</h4>" + _dict_table(_field(comparison, "parameters") or {}, f"{title} parameters table")
+        body += "<h4>Fit Metrics</h4>" + _dict_table(_field(comparison, "fit_metrics") or {}, f"{title} fit metrics table")
         body += "<h4>Residual Summary</h4>" + _bullet_list(_as_list(_field(comparison, "residual_summary")))
         body += _definition_list([("Interpretation", _field(comparison, "interpretation"))])
-        blocks.append(f'<article class="comparison"><h3>{_h(_field(comparison, "name", "Model comparison"))}</h3>{body}</article>')
+        blocks.append(f'<article class="comparison"><h3>{_h(title)}</h3>{body}</article>')
     return _section("Model Comparisons", "\n".join(blocks))
 
 
@@ -328,8 +336,8 @@ def _render_cross_survey_context(context: Any) -> str:
         '<th>Nearest match</th></tr></thead><tbody>'
         + "\n".join(sources)
         + "</tbody></table>"
-        if sources else '<p class="muted">No catalog sources recorded.</p>'
     )
+    source_table = _scroll_table(source_table, "Catalog sources table") if sources else '<p class="muted">No catalog sources recorded.</p>'
     body = _definition_list([
         ("Status", _field(context, "status")),
         ("Coordinates", _field(context, "coordinates")),
@@ -382,7 +390,7 @@ h4 { margin: 18px 0 8px; }
 }
 .headline { font-size: 1.1rem; font-weight: 700; margin-top: 0; }
 .lede { font-size: 1.02rem; color: #334e68; }
-.muted { color: #627d98; }
+.muted { color: #52606d; }
 .caveat {
   color: #52606d;
   background: #f0f4f8;
@@ -406,7 +414,8 @@ h4 { margin: 18px 0 8px; }
   gap: 8px 18px;
 }
 .facts dt { font-weight: 700; color: #334e68; }
-.facts dd { margin: 0; }
+.facts dd { margin: 0; overflow-wrap: anywhere; }
+.table-scroll { max-width: 100%; overflow-x: auto; }
 .kv { width: 100%; border-collapse: collapse; margin: 10px 0 16px; }
 .kv th, .kv td {
   border-bottom: 1px solid #e4e7eb;
@@ -438,7 +447,7 @@ h4 { margin: 18px 0 8px; }
   background: #fff;
 }
 .figure-card figcaption { margin-top: 6px; color: #52606d; font-size: 0.95rem; }
-footer { color: #627d98; font-size: 0.9rem; margin-top: 28px; text-align: center; }
+footer { color: #52606d; font-size: 0.9rem; margin-top: 28px; text-align: center; }
 """
 
 

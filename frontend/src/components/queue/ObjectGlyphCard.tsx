@@ -107,7 +107,7 @@ export function ObjectGlyphCard({
                 className={`h-5 w-5 border text-center font-mono text-[0.62rem] leading-5 ${
                   filterActive(filters, filter)
                     ? "border-workstation-accent/70 text-workstation-text"
-                    : "border-workstation-line/70 text-workstation-muted/35"
+                    : "border-dashed border-workstation-line text-workstation-muted"
                 }`}
                 key={filter}
               >
@@ -128,7 +128,7 @@ export function ObjectGlyphCard({
             </p>
             <p
               className={`mt-1 font-mono text-[0.62rem] uppercase tracking-[0.12em] ${
-                isSelected || isHovered ? "text-workstation-accent" : "text-workstation-muted/55"
+                isSelected || isHovered ? "text-workstation-accent" : "text-workstation-muted"
               }`}
             >
               Open case

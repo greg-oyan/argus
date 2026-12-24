@@ -101,7 +101,7 @@ export function CaseHeader({ entry, detail, onBackToQueue }: CaseHeaderProps) {
                     ? "border-workstation-green/70 text-workstation-green"
                     : item.state === "limited"
                       ? "border-workstation-amber/70 text-workstation-amber"
-                      : "border-workstation-line text-workstation-muted/50"
+                      : "border-dashed border-workstation-line text-workstation-muted"
                 }`}
                 key={item.key}
                 title={`${item.key}: ${item.status}`}

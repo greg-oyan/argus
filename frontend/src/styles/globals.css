@@ -2,9 +2,40 @@
 @tailwind components;
 @tailwind utilities;
 
-:root {
+:root,
+.argus-sky-root,
+.argus-cutout-host {
+  --argus-bg: 5 7 10;
+  --argus-panel: 11 17 24;
+  --argus-panel2: 15 23 34;
+  --argus-line: 30 43 56;
+  --argus-muted: 155 170 184;
+  --argus-text: 215 222 231;
+  --argus-heading: 255 255 255;
+  --argus-accent: 107 183 255;
+  --argus-amber: 216 168 76;
+  --argus-green: 128 201 144;
+  --argus-red: 230 129 129;
   color-scheme: dark;
-  background: #05070a;
+}
+
+:root[data-theme="light"] {
+  --argus-bg: 246 248 252;
+  --argus-panel: 255 255 255;
+  --argus-panel2: 230 238 249;
+  --argus-line: 70 82 101;
+  --argus-muted: 55 68 88;
+  --argus-text: 31 45 65;
+  --argus-heading: 14 30 49;
+  --argus-accent: 0 68 129;
+  --argus-amber: 112 64 0;
+  --argus-green: 22 84 47;
+  --argus-red: 142 36 44;
+  color-scheme: light;
+}
+
+:root {
+  background: rgb(var(--argus-bg));
   font-synthesis: none;
   text-rendering: geometricPrecision;
   -webkit-font-smoothing: antialiased;
@@ -18,9 +49,9 @@ body {
   background:
     linear-gradient(rgba(255, 255, 255, 0.018) 1px, transparent 1px),
     linear-gradient(90deg, rgba(255, 255, 255, 0.018) 1px, transparent 1px),
-    #05070a;
+    rgb(var(--argus-bg));
   background-size: 32px 32px;
-  color: #d7dee7;
+  color: rgb(var(--argus-text));
 }
 
 button,
@@ -34,17 +65,17 @@ a {
 }
 
 ::-webkit-scrollbar-track {
-  background: #070b10;
+  background: rgb(var(--argus-bg));
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #253342;
-  border: 2px solid #070b10;
+  background: rgb(var(--argus-muted));
+  border: 2px solid rgb(var(--argus-bg));
   border-radius: 999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #34485d;
+  background: rgb(var(--argus-accent));
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -60,6 +91,14 @@ a {
 
 .argus-sky-pulse {
   animation: argus-sky-pulse 900ms ease-out 1;
+}
+
+.argus-queue-lead {
+  background: radial-gradient(ellipse at top right, #173247 0%, #0b1520 48%, #080d14 82%);
+}
+
+:root[data-theme="light"] .argus-queue-lead {
+  background: radial-gradient(ellipse at top right, #dce9fa 0%, #f1f6fd 48%, #f8fafd 82%);
 }
 
 .argus-marker-pulse {
@@ -212,6 +251,6 @@ a {
 }
 
 .argus-focus-visible:focus-visible {
-  outline: 2px solid #6bb7ff;
+  outline: 2px solid rgb(var(--argus-accent));
   outline-offset: 2px;
 }

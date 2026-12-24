@@ -1,7 +1,14 @@
-import type { CaseFileDetail } from "../types/casefile";
+import type { CaseFileDetail, LightCurvePoint } from "../types/casefile";
 
 const WORKSTATION_URL = "https://greg-oyan.github.io/argus/workstation/";
 export const REVIEW_PACKET_NOTICE = "Local review packet only — Argus never submits to TNS, brokers, or any external astronomy reporting service.";
+
+export const CASE_VIEWS = ["chart", "table", "sources"] as const;
+export type CaseView = (typeof CASE_VIEWS)[number];
+
+export function isCaseView(value: unknown): value is CaseView {
+  return CASE_VIEWS.some((view) => view === value);
+}
 
 export type CaseExportInput = Pick<CaseFileDetail, "oid" | "generated_at" | "source_date"
   | "source_survey" | "source_provenance" | "classification_metadata">;
@@ -15,8 +22,33 @@ export function caseVersionDate(casefile: Pick<CaseExportInput, "generated_at" |
   }
 }
 
-export function buildPermalink(oid: string, versionDate?: string): string {
-  return `#case/${encodeURIComponent(oid)}${versionDate ? `?v=${encodeURIComponent(versionDate)}` : ""}`;
+export function buildPermalink(oid: string, versionDate?: string, view?: CaseView): string {
+  const params = new URLSearchParams();
+  if (versionDate) params.set("v", versionDate);
+  if (view) params.set("view", view);
+  return `#case/${encodeURIComponent(oid)}${params.size ? `?${params}` : ""}`;
+}
+
+export function observationFlags(point: LightCurvePoint): string {
+  const flags = [["flags", point.flags], ["quality_flags", point.quality_flags], ["flag", point.flag]] as const;
+  const available = flags.filter(([, value]) => value != null);
+  const display = (value: unknown) => typeof value === "string" ? value : JSON.stringify(value);
+  if (available.length === 1) return display(available[0][1]);
+  return available.map(([key, value]) => `${key}: ${display(value)}`).join("; ");
+}
+
+function csvField(value: number | string | null | undefined): string {
+  if (value == null) return "";
+  if (typeof value === "number") return Number.isFinite(value) ? String(value) : "";
+  const text = /^[\t\r\n]|^\s*[=+\-@]/.test(value) ? `'${value}` : value;
+  return /[",\r\n]/.test(text) ? `"${text.replaceAll('"', '""')}"` : text;
+}
+
+export function buildLightCurveCsv(points: readonly LightCurvePoint[]): string {
+  return [
+    "mjd,band,magnitude,uncertainty,flags",
+    ...points.map((point) => [point.mjd, point.band, point.mag, point.magerr, observationFlags(point)].map(csvField).join(",")),
+  ].join("\r\n") + "\r\n";
 }
 
 function externalSource(casefile: CaseExportInput): string {

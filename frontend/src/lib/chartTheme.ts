@@ -3,7 +3,7 @@ export const chartColors = {
   panel: "#0f1722",
   grid: "#1e2b38",
   text: "#d7dee7",
-  muted: "#7b8794",
+  muted: "#a3b1bf",
   accent: "#6bb7ff",
   model: "#d8a84c",
   residualPositive: "#d46a6a",

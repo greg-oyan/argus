@@ -73,11 +73,11 @@ test("case tools persist following and export links, citations, Atom and a local
 
   await page.getByRole("button", { name: "Copy Permalink", exact: true }).click();
   await expect(page.getByRole("status").filter({ hasText: "Permalink copied." })).toBeVisible();
-  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(new URL(`${WORKSTATION}${CASE}`, page.url()).href);
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(new URL(`${WORKSTATION}${CASE}?view=chart`, page.url()).href);
   await page.getByRole("button", { name: "Copy Dated Permalink", exact: true }).click();
   await expect(page.getByRole("status").filter({ hasText: "Dated permalink copied." })).toBeVisible();
   const dated = await page.evaluate(() => navigator.clipboard.readText());
-  expect(dated).toMatch(new RegExp(`${CASE}\\?v=${DATE}$`));
+  expect(dated).toMatch(new RegExp(`${CASE}\\?v=${DATE}&view=chart$`));
   await page.goto(dated);
   await expect(page.getByText(`Case version: ${DATE}`, { exact: true })).toBeVisible();
   await page.goto(dated.replace(DATE, "2000-01-01"));

@@ -5,17 +5,18 @@ export default {
   theme: {
     extend: {
       colors: {
+        white: "rgb(var(--argus-heading) / <alpha-value>)",
         workstation: {
-          bg: "#05070a",
-          panel: "#0b1118",
-          panel2: "#0f1722",
-          line: "#1e2b38",
-          muted: "#7b8794",
-          text: "#d7dee7",
-          accent: "#6bb7ff",
-          amber: "#d8a84c",
-          green: "#80c990",
-          red: "#d46a6a",
+          bg: "rgb(var(--argus-bg) / <alpha-value>)",
+          panel: "rgb(var(--argus-panel) / <alpha-value>)",
+          panel2: "rgb(var(--argus-panel2) / <alpha-value>)",
+          line: "rgb(var(--argus-line) / <alpha-value>)",
+          muted: "rgb(var(--argus-muted) / <alpha-value>)",
+          text: "rgb(var(--argus-text) / <alpha-value>)",
+          accent: "rgb(var(--argus-accent) / <alpha-value>)",
+          amber: "rgb(var(--argus-amber) / <alpha-value>)",
+          green: "rgb(var(--argus-green) / <alpha-value>)",
+          red: "rgb(var(--argus-red) / <alpha-value>)",
         },
       },
       fontFamily: {

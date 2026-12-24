@@ -46,7 +46,7 @@ export function QueueLead({
   return (
     <section
       aria-labelledby={heading}
-      className="border-b border-workstation-line bg-[radial-gradient(ellipse_at_top_right,#173247_0%,#0b1520_48%,#080d14_82%)] px-4 pb-7 pt-8 sm:px-8 sm:pb-10 sm:pt-12"
+      className="argus-queue-lead border-b border-workstation-line px-4 pb-7 pt-8 sm:px-8 sm:pb-10 sm:pt-12"
     >
       <div className="mx-auto max-w-5xl">
         <p className="font-mono text-xs font-semibold uppercase tracking-[.16em] text-workstation-accent">
@@ -68,7 +68,7 @@ export function QueueLead({
               <div><dt className="text-workstation-muted">Color bands</dt><dd className="text-white">{filters.length ? filters.join(", ") : "Not recorded"}</dd></div>
             </dl>
           </div>
-          <a className="argus-focus-visible inline-flex bg-workstation-accent px-4 py-2 font-semibold text-workstation-bg" href={buildPermalink(entry.oid)}>
+          <a className="argus-focus-visible inline-flex min-h-[44px] items-center bg-workstation-accent px-4 py-2 font-semibold text-workstation-bg" href={buildPermalink(entry.oid)}>
             Inspect full case
           </a>
         </div>

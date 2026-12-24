@@ -1,7 +1,7 @@
 import { useState } from "react";
 import {
-  buildAtomFeedXml, buildBibtexCitation, buildCslJsonCitation, buildPermalink, buildReviewPacket,
-  caseVersionDate, REVIEW_PACKET_NOTICE,
+  buildAtomFeedXml, buildBibtexCitation, buildCslJsonCitation, buildLightCurveCsv, buildPermalink, buildReviewPacket,
+  caseVersionDate, REVIEW_PACKET_NOTICE, type CaseView,
 } from "../../lib/caseExports";
 import { downloadJson, downloadText } from "../../lib/localCaseData";
 import type { CaseFileDetail } from "../../types/casefile";
@@ -9,12 +9,15 @@ import type { CaseFileDetail } from "../../types/casefile";
 const button = "argus-focus-visible border border-workstation-line px-3 py-2 text-sm text-white hover:border-workstation-accent disabled:opacity-50";
 
 export function CaseExports({
-  casefile, followed, onFollow, studentNote,
+  casefile, followed, onFollow, studentNote, requestedVersion, view, getChartPng,
 }: {
   casefile: CaseFileDetail;
   followed: boolean;
   onFollow: () => boolean;
   studentNote?: string;
+  requestedVersion: string | null;
+  view: CaseView;
+  getChartPng: () => string | undefined;
 }) {
   const [status, setStatus] = useState("");
   const [copyValue, setCopyValue] = useState("");
@@ -34,9 +37,36 @@ export function CaseExports({
   }
 
   function copyLink(version?: string) {
-    const target = new URL(buildPermalink(oid, version), window.location.href);
+    const target = new URL(buildPermalink(oid, version ?? requestedVersion ?? undefined, view), window.location.href);
     target.search = "";
     void copy(version ? "Dated permalink" : "Permalink", target.href);
+  }
+
+  function downloadCsv() {
+    const points = casefile.light_curve_points ?? [];
+    if (!points.length) {
+      setStatus("No light-curve observations are available to download.");
+      return;
+    }
+    downloadText(`${oid}.lightcurve.csv`, buildLightCurveCsv(points), "text/csv;charset=utf-8");
+    setStatus("Light-curve CSV downloaded.");
+  }
+
+  function downloadPng() {
+    try {
+      const url = getChartPng();
+      if (url?.startsWith("data:image/png;")) {
+        const link = document.createElement("a");
+        link.href = url;
+        link.download = `${oid}.lightcurve.png`;
+        link.click();
+        setStatus("Light-curve PNG downloaded.");
+        return;
+      }
+    } catch {
+      // The chart may not be initialized or exportable in this browser.
+    }
+    setStatus("Chart PNG is unavailable. Try again when the light-curve chart is ready.");
   }
 
   return (
@@ -48,6 +78,8 @@ export function CaseExports({
           }} type="button">{followed ? "Following" : "Follow"}</button>
           <button className={button} onClick={() => copyLink()} type="button">Copy Permalink</button>
           <button className={button} disabled={!date} onClick={() => copyLink(date)} type="button">Copy Dated Permalink</button>
+          <button className={button} onClick={downloadCsv} type="button">Download CSV</button>
+          {view === "chart" && <button className={button} onClick={downloadPng} type="button">Download PNG</button>}
           <button className={button} disabled={!date} onClick={() => downloadText(`${oid}.atom.xml`, buildAtomFeedXml(casefile), "application/atom+xml")} type="button">Download Atom Feed (.xml)</button>
         </div>
         <details className="border border-workstation-line p-3">

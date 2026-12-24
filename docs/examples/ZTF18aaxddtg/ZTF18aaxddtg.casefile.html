@@ -36,7 +36,7 @@ h4 { margin: 18px 0 8px; }
 }
 .headline { font-size: 1.1rem; font-weight: 700; margin-top: 0; }
 .lede { font-size: 1.02rem; color: #334e68; }
-.muted { color: #627d98; }
+.muted { color: #52606d; }
 .caveat {
   color: #52606d;
   background: #f0f4f8;
@@ -60,7 +60,8 @@ h4 { margin: 18px 0 8px; }
   gap: 8px 18px;
 }
 .facts dt { font-weight: 700; color: #334e68; }
-.facts dd { margin: 0; }
+.facts dd { margin: 0; overflow-wrap: anywhere; }
+.table-scroll { max-width: 100%; overflow-x: auto; }
 .kv { width: 100%; border-collapse: collapse; margin: 10px 0 16px; }
 .kv th, .kv td {
   border-bottom: 1px solid #e4e7eb;
@@ -92,7 +93,7 @@ h4 { margin: 18px 0 8px; }
   background: #fff;
 }
 .figure-card figcaption { margin-top: 6px; color: #52606d; font-size: 0.95rem; }
-footer { color: #627d98; font-size: 0.9rem; margin-top: 28px; text-align: center; }
+footer { color: #52606d; font-size: 0.9rem; margin-top: 28px; text-align: center; }
 </style>
 </head>
 <body>
@@ -171,8 +172,8 @@ footer { color: #627d98; font-size: 0.9rem; margin-top: 28px; text-align: center
 <dt>Time span days</dt><dd>2917.05</dd>
 <dt>Most recent detection MJD</dt><dd>61180.5</dd>
 <dt>Longest detection gap days</dt><dd>1282.25</dd>
-</dl><h3>Per-Filter Summary</h3><table class="kv"><thead><tr><th>Filter</th><th>Detections</th><th>Non-detections</th><th>Mag min</th><th>Mag max</th><th>Delta mag</th></tr></thead><tbody><tr><td>g</td><td>0</td><td>78</td><td>Not available.</td><td>Not available.</td><td>Not available.</td></tr>
-<tr><td>r</td><td>8</td><td>110</td><td>19.1985</td><td>19.5688</td><td>0.370255</td></tr></tbody></table>
+</dl><h3>Per-Filter Summary</h3><div class="table-scroll" role="region" aria-label="Per-filter summary table" tabindex="0"><table class="kv"><thead><tr><th>Filter</th><th>Detections</th><th>Non-detections</th><th>Mag min</th><th>Mag max</th><th>Delta mag</th></tr></thead><tbody><tr><td>g</td><td>0</td><td>78</td><td>Not available.</td><td>Not available.</td><td>Not available.</td></tr>
+<tr><td>r</td><td>8</td><td>110</td><td>19.1985</td><td>19.5688</td><td>0.370255</td></tr></tbody></table></div>
 </section>
 <section class="section">
 <h2>Feature Summary</h2>
@@ -181,17 +182,17 @@ footer { color: #627d98; font-size: 0.9rem; margin-top: 28px; text-align: center
 <dt>Band</dt><dd>r</dd>
 <dt>Status</dt><dd>computed</dd>
 <dt>Usable points</dt><dd>8</dd>
-</dl><h3>Feature Values</h3><table class="kv"><tbody>
+</dl><h3>Feature Values</h3><div class="table-scroll" role="region" aria-label="Feature values table" tabindex="0"><table class="kv"><tbody>
 <tr><th>amplitude</th><td>0.185128</td></tr>
 <tr><th>inter_percentile_range_25</th><td>0.125543</td></tr>
 <tr><th>maximum_slope</th><td>32.7005</td></tr>
 <tr><th>median</th><td>19.3713</td></tr>
 <tr><th>median_absolute_deviation</th><td>0.0625625</td></tr>
 <tr><th>standard_deviation</th><td>0.111725</td></tr>
-</tbody></table><h3>Feature Quality Notes</h3><ul>
+</tbody></table></div><h3>Feature Quality Notes</h3><ul>
 <li>maximum_slope is cadence-sensitive: the steepest adjacent pair is separated by 3.6 minute(s). Treat this as a sampling diagnostic, not a robust physical rate.</li>
 <li>Minimum adjacent detection spacing is 3.6 minute(s).</li>
-</ul><h3>Feature Diagnostics</h3><table class="kv"><tbody>
+</ul><h3>Feature Diagnostics</h3><div class="table-scroll" role="region" aria-label="Feature diagnostics table" tabindex="0"><table class="kv"><tbody>
 <tr><th>cadence_sensitive_maximum_slope</th><td>True</td></tr>
 <tr><th>cadence_sensitive_slope_threshold_days</th><td>0.05</td></tr>
 <tr><th>maximum_slope_pair_delta_mag</th><td>0.082886</td></tr>
@@ -200,7 +201,7 @@ footer { color: #627d98; font-size: 0.9rem; margin-top: 28px; text-align: center
 <tr><th>maximum_slope_pair_value_mag_per_day</th><td>32.7005</td></tr>
 <tr><th>minimum_delta_time_days</th><td>0.0025347</td></tr>
 <tr><th>minimum_delta_time_minutes</th><td>3.64997</td></tr>
-</tbody></table><dl class="facts">
+</tbody></table></div><dl class="facts">
 <dt>Interpretation</dt><dd>Descriptive light-curve features were computed for r-band detections using the light-curve package. The r-band observed brightness range is moderate (0.37 mag). Standardized scatter is moderate for this detection set (0.11 mag). These features support comparison across objects. The maximum_slope value is cadence-sensitive for this object and should be read with the feature quality notes.</dd>
 <dt>Caveat</dt><dd>Feature values are descriptive summaries only and do not identify the object type.</dd>
 </dl>
@@ -223,7 +224,7 @@ footer { color: #627d98; font-size: 0.9rem; margin-top: 28px; text-align: center
 <li>Template-family probe is limited: missing_required_context.</li>
 <li>Catalog-context status is not_requested; external context remains limited.</li>
 <li>This deterministic assessment supports review triage only. It is not a classification, model verdict, or claim about physical identity.</li>
-</ul><h3>Input Summary</h3><table class="kv"><tbody>
+</ul><h3>Input Summary</h3><div class="table-scroll" role="region" aria-label="Input summary table" tabindex="0"><table class="kv"><tbody>
 <tr><th>bands_present</th><td>[&quot;g&quot;, &quot;r&quot;]</td></tr>
 <tr><th>brightest_to_median_delta_mag</th><td>{&quot;r&quot;: 0.17279850000000252}</td></tr>
 <tr><th>confidence_tier</th><td>full</td></tr>
@@ -248,7 +249,7 @@ footer { color: #627d98; font-size: 0.9rem; margin-top: 28px; text-align: center
 <tr><th>time_span_days</th><td>2917.05</td></tr>
 <tr><th>variability_behavior_hint</th><td>flat_or_measurement_level</td></tr>
 <tr><th>variability_texture_status</th><td>computed</td></tr>
-</tbody></table><p class="caveat"><strong>Caveat:</strong> This deterministic assessment supports review triage only. It is not a classification, model verdict, or claim about physical identity.</p>
+</tbody></table></div><p class="caveat"><strong>Caveat:</strong> This deterministic assessment supports review triage only. It is not a classification, model verdict, or claim about physical identity.</p>
 </section>
 <section class="section">
 <h2>Comparison Summary</h2>
@@ -265,12 +266,12 @@ footer { color: #627d98; font-size: 0.9rem; margin-top: 28px; text-align: center
 <dt>Model type</dt><dd>gaussian_bump</dd>
 <dt>Filter used</dt><dd>r</dd>
 <dt>Status</dt><dd>fitted_baseline</dd>
-</dl><h4>Parameters</h4><table class="kv"><tbody>
+</dl><h4>Parameters</h4><div class="table-scroll" role="region" aria-label="Gaussian bump (r-band) parameters table" tabindex="0"><table class="kv"><tbody>
 <tr><th>amplitude_mag</th><td>-0.176797</td></tr>
 <tr><th>baseline_mag</th><td>19.4069</td></tr>
 <tr><th>peak_mjd</th><td>59890.9</td></tr>
 <tr><th>sigma_days</th><td>88.875</td></tr>
-</tbody></table><h4>Fit Metrics</h4><table class="kv"><tbody>
+</tbody></table></div><h4>Fit Metrics</h4><div class="table-scroll" role="region" aria-label="Gaussian bump (r-band) fit metrics table" tabindex="0"><table class="kv"><tbody>
 <tr><th>largest_abs_residual</th><td>0.271876</td></tr>
 <tr><th>largest_residual_mjd</th><td>59977.6</td></tr>
 <tr><th>mae</th><td>0.0707573</td></tr>
@@ -279,7 +280,7 @@ footer { color: #627d98; font-size: 0.9rem; margin-top: 28px; text-align: center
 <tr><th>residual_mean</th><td>0.0186941</td></tr>
 <tr><th>residual_std</th><td>0.107449</td></tr>
 <tr><th>rmse</th><td>0.109063</td></tr>
-</tbody></table><h4>Residual Summary</h4><ul>
+</tbody></table></div><h4>Residual Summary</h4><ul>
 <li>Residuals are concentrated in the most recent portion of the light curve.</li>
 <li>The fitted peak time falls in a region with fewer than two nearby detections; peak placement is loosely constrained.</li>
 <li>Coverage is highly uneven (largest gap 1282 days vs median gap 44.89 days); fit quality is limited by sparse coverage.</li>
@@ -291,7 +292,7 @@ footer { color: #627d98; font-size: 0.9rem; margin-top: 28px; text-align: center
 <dt>Model type</dt><dd>variability_texture</dd>
 <dt>Filter used</dt><dd>r</dd>
 <dt>Status</dt><dd>computed</dd>
-</dl><h4>Parameters</h4><p class="muted">None recorded.</p><h4>Fit Metrics</h4><table class="kv"><tbody>
+</dl><h4>Parameters</h4><p class="muted">None recorded.</p><h4>Fit Metrics</h4><div class="table-scroll" role="region" aria-label="Variability texture (r-band) fit metrics table" tabindex="0"><table class="kv"><tbody>
 <tr><th>behavior_hint</th><td>flat_or_measurement_level</td></tr>
 <tr><th>local_extrema_count_after_smoothing</th><td>1</td></tr>
 <tr><th>mag_max</th><td>19.5688</td></tr>
@@ -308,7 +309,7 @@ footer { color: #627d98; font-size: 0.9rem; margin-top: 28px; text-align: center
 <tr><th>smoothing_window_points</th><td>3</td></tr>
 <tr><th>time_span_days</th><td>1692.14</td></tr>
 <tr><th>variability_materially_larger_than_errors</th><td>False</td></tr>
-</tbody></table><h4>Residual Summary</h4><ul>
+</tbody></table></div><h4>Residual Summary</h4><ul>
 <li>Observed r-band range: 0.37 mag; robust scatter: 0.09 mag.</li>
 <li>After 3-point smoothing, counted 1 local extrema/sign change(s).</li>
 <li>Robust scatter is comparable to the reported errors.</li>
@@ -319,7 +320,7 @@ footer { color: #627d98; font-size: 0.9rem; margin-top: 28px; text-align: center
 <dt>Model type</dt><dd>sncosmo_template_probe</dd>
 <dt>Filter used</dt><dd>r</dd>
 <dt>Status</dt><dd>missing_required_context</dd>
-</dl><h4>Parameters</h4><p class="muted">None recorded.</p><h4>Fit Metrics</h4><table class="kv"><tbody>
+</dl><h4>Parameters</h4><p class="muted">None recorded.</p><h4>Fit Metrics</h4><div class="table-scroll" role="region" aria-label="sncosmo template probe fit metrics table" tabindex="0"><table class="kv"><tbody>
 <tr><th>bands_used</th><td>[&quot;r&quot;]</td></tr>
 <tr><th>magnitude_system</th><td>ab</td></tr>
 <tr><th>missing_context</th><td>[&quot;redshift&quot;]</td></tr>
@@ -327,7 +328,7 @@ footer { color: #627d98; font-size: 0.9rem; margin-top: 28px; text-align: center
 <tr><th>n_points</th><td>8</td></tr>
 <tr><th>template_name</th><td>hsiao</td></tr>
 <tr><th>zeropoint</th><td>25</td></tr>
-</tbody></table><h4>Residual Summary</h4><ul>
+</tbody></table></div><h4>Residual Summary</h4><ul>
 <li>Redshift is unavailable in the local case-file context.</li>
 </ul><dl class="facts">
 <dt>Interpretation</dt><dd>sncosmo template fitting was not attempted because redshift is unavailable. Argus does not invent redshift for template-family comparisons.</dd>

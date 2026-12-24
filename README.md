@@ -71,11 +71,33 @@ The workstation queue now starts with its top-priority case and key evidence.
 Select **Inspect full case** to open it, scroll down to browse the sky and the
 rest of the queue, or choose **Start tour** to launch the guided tour.
 
+The queue's **Review stream** works without sky imagery. Use **Next** (`J`) and
+**Prev** (`K`) to move through the filtered cases and **Open case file** to
+inspect the evidence. Record **Follow up** (`1`), **Needs check** (`2`), or
+**Routine** (`3`), or **Skip** (`S`). The position reflects the current filters;
+the reviewed count covers the whole queue and excludes skipped cases. Status
+and object-ID filters and decision history are saved in this browser only.
+Use the history to jump to a case, undo the last decision, or clear the history.
+
 In a case, **Follow** saves the object in this browser; the queue header can export
 that list. Cases offer canonical and dated links, an Atom feed, BibTeX and CSL-JSON
 citations, and a local JSON review packet. A dated link identifies a snapshot;
 if that snapshot is no longer published, the workstation explicitly shows the
 available version instead. Argus never submits review packets to reporting services.
+Switch between the interactive **Chart**, the observation **Table**, and
+**Sources**. Copy a permalink to share the active view; existing links without
+a view open the Chart. Download point-level observations as CSV, or download
+the current Chart as PNG. Sources displays only recorded external metadata,
+not Argus conclusions.
+
+Press **Ctrl/Cmd+K** or choose **Search** in either workstation header to find
+an object or run a command. Use the arrow keys and Enter to select a result.
+Press **?** or use the shortcuts button for a grouped keyboard reference.
+Escape closes either dialog before returning from a case to the queue.
+The theme button switches between light and dark; the workstation follows
+your system preference until you choose a theme. That choice stays in this
+browser. In classroom mode, Search finds objects by ID without revealing
+their summaries or catalog metadata.
 The curated example has a [static Atom feed](https://greg-oyan.github.io/argus/examples/ZTF18abujsbq/feed.xml).
 Regenerate both checked-in copies offline with:
 

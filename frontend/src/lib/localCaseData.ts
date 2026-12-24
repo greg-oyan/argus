@@ -1,5 +1,24 @@
 export const FOLLOWED_KEY = "argus.followedObjects.v1";
 export const CLASSROOM_KEY = "argus.classroomNotes.v1";
+export const REVIEW_HISTORY_KEY = "argus.reviewHistory.v1";
+export const REVIEW_FILTERS_KEY = "argus.reviewFilters.v1";
+
+export const REVIEW_DECISIONS = ["follow-up", "needs-check", "routine", "skipped"] as const;
+export type ReviewDecision = (typeof REVIEW_DECISIONS)[number];
+export const REVIEW_STATUSES = ["all", "unreviewed", ...REVIEW_DECISIONS] as const;
+
+export interface ReviewHistoryEntry {
+  oid: string;
+  decision: ReviewDecision;
+  saved_at: string;
+}
+
+export interface ReviewFilters {
+  status: (typeof REVIEW_STATUSES)[number];
+  search: string;
+}
+
+export const DEFAULT_REVIEW_FILTERS: ReviewFilters = { status: "all", search: "" };
 
 export interface ClassroomNote {
   oid: string;
@@ -25,6 +44,41 @@ function write(key: string, data: unknown): boolean {
   } catch {
     return false;
   }
+}
+
+export function isReviewStatus(value: unknown): value is ReviewFilters["status"] {
+  return REVIEW_STATUSES.some((status) => status === value);
+}
+
+function isReviewHistoryEntry(value: unknown): value is ReviewHistoryEntry {
+  if (!value || typeof value !== "object") return false;
+  const { oid, decision, saved_at } = value as Partial<ReviewHistoryEntry>;
+  return typeof oid === "string" && oid.trim().length > 0
+    && REVIEW_DECISIONS.some((item) => item === decision)
+    && typeof saved_at === "string" && Number.isFinite(Date.parse(saved_at));
+}
+
+export function readReviewHistory(): ReviewHistoryEntry[] {
+  const value = read(REVIEW_HISTORY_KEY);
+  return Array.isArray(value) ? value.filter(isReviewHistoryEntry) : [];
+}
+
+export function writeReviewHistory(history: ReviewHistoryEntry[]): boolean {
+  return write(REVIEW_HISTORY_KEY, history);
+}
+
+export function readReviewFilters(): ReviewFilters {
+  const value = read(REVIEW_FILTERS_KEY);
+  if (!value || typeof value !== "object") return { ...DEFAULT_REVIEW_FILTERS };
+  const { status, search } = value as Partial<ReviewFilters>;
+  return {
+    status: isReviewStatus(status) ? status : DEFAULT_REVIEW_FILTERS.status,
+    search: typeof search === "string" ? search : DEFAULT_REVIEW_FILTERS.search,
+  };
+}
+
+export function writeReviewFilters(filters: ReviewFilters): boolean {
+  return write(REVIEW_FILTERS_KEY, filters);
 }
 
 export function readFollowed(): string[] {
