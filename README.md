@@ -737,7 +737,8 @@ claiming a successful live run; same-day, unchanged live reruns retain the
 previous publication timestamp.
 
 The scheduled workflow runs at 06:00 UTC after it lands on the default
-branch. Publication is off by default. To opt in after review, set
+branch and is skipped unless opted in. A manual dispatch can build cases
+without opting in, but caching and publication stay off. To opt in after review, set
 `ARGUS_ENABLE_NIGHTLY_PUBLISH=true` in repository Actions variables and
 select **GitHub Actions** as the source in Settings → Pages. The workflow
 uses the default GitHub token, stores changed case artifacts on the

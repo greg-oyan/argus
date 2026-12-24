@@ -14,6 +14,7 @@ concurrency:
 
 jobs:
   publish:
+    if: vars.ARGUS_ENABLE_NIGHTLY_PUBLISH == 'true' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     env:
@@ -51,7 +52,13 @@ jobs:
             ref=HEAD
           }
           git worktree add --detach "$RUNNER_TEMP/argus-publish" "$ref"
-          cp -an "$RUNNER_TEMP/argus-publish/docs/examples/." docs/examples/
+          published_examples="$RUNNER_TEMP/argus-publish/docs/examples"
+          cp -an "$published_examples/." docs/examples/
+          for index in index.json index.html; do
+            if [ -f "$published_examples/$index" ]; then
+              cp -f "$published_examples/$index" docs/examples/
+            fi
+          done
 
       - name: Build the nightly case files
         run: |
