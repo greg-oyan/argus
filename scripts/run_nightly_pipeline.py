@@ -90,7 +90,7 @@ def _same_case(previous: dict, current: dict) -> bool:
 
 def _build_batch(
     stage: Path, broker: SurveyAdapter, date: str, days_back: int, min_detections: int,
-    max_objects: int, archive: ZtfHistoryArchiver, cache_dir: Path,
+    max_objects: int, archive: ZtfHistoryArchiver, cache_dir: Path, removed: set[Path],
 ) -> dict:
     objects = _broker_call(broker.query_recent_objects, days_back, min_detections, max_objects)
     examined: set[str] = set()
@@ -119,18 +119,24 @@ def _build_batch(
         data = case.to_dict()
         folder = stage / obj.oid
         path = folder / f"{obj.oid}.casefile.json"
+        for suffix in (".json", ".casefile.json", ".casefile.md", ".casefile.html"):
+            artifact = stage / f"{obj.oid}{suffix}"
+            if artifact.is_file():
+                artifact.unlink()
+                removed.add(artifact.relative_to(stage))
         previous = _read_json(path)
         if not _same_case(previous, data) or not all(
             path.with_suffix(suffix).is_file() for suffix in (".html", ".md")
         ):
             folder.mkdir(parents=True, exist_ok=True)
+            for suffix in ("lightcurve", "residuals"):
+                artifact = folder / f"{obj.oid}.{suffix}.png"
+                if artifact.is_file():
+                    artifact.unlink()
+                    removed.add(artifact.relative_to(stage))
             path.write_text(json.dumps(data, indent=2, allow_nan=False), encoding="utf-8")
-            figures = sorted(folder.glob(f"{obj.oid}.*.png")) if (
-                previous.get("light_curve_points") == data["light_curve_points"]
-                and previous.get("model_comparisons") == data["model_comparisons"]
-            ) else []
-            write_casefile_html(case, json_path=path, figure_paths=figures)
-            write_casefile_markdown(case, json_path=path, figure_paths=figures)
+            write_casefile_html(case, json_path=path)
+            write_casefile_markdown(case, json_path=path)
         built += 1
         worth_a_look += compute_review_priority(data)["level"] in ("medium", "high")
     return {
@@ -142,11 +148,14 @@ def _build_batch(
     }
 
 
-def _publish(stage: Path, output_dir: Path) -> None:
+def _publish(stage: Path, output_dir: Path, removed: set[Path]) -> None:
     index_paths = {stage / "index.json", stage / "index.html"}
     paths = sorted(path for path in stage.rglob("*") if path.is_file() and path not in index_paths)
     paths.extend((stage / "index.html", stage / "index.json"))
     for path in paths:
+        if path == stage / "index.html":
+            for relative_path in sorted(removed):
+                (output_dir / relative_path).unlink(missing_ok=True)
         target = output_dir / path.relative_to(stage)
         if target.is_file() and path.read_bytes() == target.read_bytes():
             continue
@@ -184,17 +193,19 @@ def run_nightly_pipeline(
         if output_dir.exists():
             shutil.copytree(output_dir, stage, dirs_exist_ok=True)
         funnel = None
+        removed: set[Path] = set()
         if not offline_only:
             try:
                 broker = adapter or (AlerceZtfAdapter() if survey == "ztf" else AlerceLsstAdapter())
                 funnel = _build_batch(
                     stage, broker, current.date().isoformat(), days_back, min_detections, max_objects,
-                    ZtfHistoryArchiver(archive_dir), cache_dir,
+                    ZtfHistoryArchiver(archive_dir), cache_dir, removed,
                 )
             except BrokerUnavailable as exc:
                 if not fallback_existing:
                     raise
                 print(f"Broker unavailable; preserving existing cases: {exc}")
+                removed.clear()
                 shutil.rmtree(stage)
                 stage.mkdir()
                 if output_dir.exists():
@@ -203,10 +214,10 @@ def run_nightly_pipeline(
         index = build_casefile_index(
             stage, generated_at=index_before.get("generated_at") or timestamp,
             pipeline_funnel=funnel if funnel is not None else index_before.get("pipeline_funnel"),
+            last_successful_run=prior_success,
         )
         index["casefile_dir"] = output_dir.as_posix()
         if funnel is None:
-            index["last_successful_run"] = prior_success
             if index_before.get("sample_data") is True:
                 index["sample_data"] = True
             if not index_before.get("generated_at"):
@@ -215,13 +226,12 @@ def run_nightly_pipeline(
                     default=None,
                 )
         else:
-            index["last_successful_run"] = prior_success
             if not (isinstance(prior_success, str) and prior_success[:10] == timestamp[:10]
                     and index == index_before):
                 index["generated_at"] = index["last_successful_run"] = timestamp
         write_index_json(index, stage / "index.json")
         write_index_html(index, stage / "index.html")
-        _publish(stage, output_dir)
+        _publish(stage, output_dir, removed)
     return index
 
 

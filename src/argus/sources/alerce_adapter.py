@@ -1,5 +1,6 @@
 """ALeRCE ZTF history and Rubin Multi-Survey API adapters."""
 from datetime import datetime, timezone
+from itertools import count
 from urllib.parse import quote, urlencode
 
 from alerce.core import Alerce
@@ -74,7 +75,7 @@ class _AlerceAdapter:
         page_size = min(100, max_objects)
         threshold = current_mjd() - days_back
         results: dict[str, SurveyObject] = {}
-        for page in range(1, (max_objects + page_size - 1) // page_size + 1):
+        for page in count(1):
             params = {
                 "ndet" if ztf else "n_det": min_detections, "lastmjd": threshold,
                 "page": page, "page_size": page_size, "order_by": "lastmjd", "order_mode": "DESC",
@@ -92,10 +93,12 @@ class _AlerceAdapter:
                 if obj.n_detections >= min_detections and (
                     obj.last_mjd is not None and obj.last_mjd >= threshold
                 ):
-                    results[obj.oid] = obj
-            if len(rows) < page_size:
+                    results.setdefault(obj.oid, obj)
+                    if len(results) == max_objects:
+                        break
+            if len(results) == max_objects or len(rows) < page_size:
                 break
-        selected = list(results.values())[:max_objects]
+        selected = list(results.values())
         self._objects.update((obj.oid, obj) for obj in selected)
         return selected
 

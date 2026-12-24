@@ -135,6 +135,22 @@ def test_review_priority_level_mapping():
     assert review_priority_level(10) == "high"
 
 
+def test_review_priority_caps_legacy_assessment_using_actual_core_checks():
+    case = _case_data()
+    case["feature_summary"]["status"] = "insufficient_data"
+    partial = compute_review_priority(case)
+    assert (partial["score"], partial["level"]) == (5, "medium")
+    assert "Only 2 of 3 core evidence checks" in partial["reasons"][-1]
+
+    case["model_comparisons"][0]["status"] = "failed_fit"
+    assert compute_review_priority(case)["level"] == "low"
+    case["model_comparisons"] = []
+    limited = compute_review_priority(case)
+    assert (limited["score"], limited["level"]) == (2, "low")
+    assert "Only 0 of 3 core evidence checks" in limited["reasons"][-1]
+    assert case["anomaly_assessment"]["score"] == 8
+
+
 def test_review_priority_uses_capped_assessment_and_maps_unknown_to_low():
     case = _case_data()
     assessment = case["anomaly_assessment"]
@@ -267,7 +283,7 @@ def test_index_handles_zero_case_files(tmp_path):
 
     assert index["case_count"] == 0
     assert index["entries"] == []
-    assert index["last_successful_run"] == index["generated_at"]
+    assert index["last_successful_run"] is None
     assert index["pipeline_funnel"] == {
         "alerts_seen": None, "objects_examined": None, "cases_built": 0,
         "cases_worth_a_look": 0, "source_survey": None,
@@ -327,6 +343,17 @@ def test_cli_writes_index_json_and_html(tmp_path):
     assert (tmp_path / "index.html").exists()
     parsed = json.loads((tmp_path / "index.json").read_text(encoding="utf-8"))
     assert parsed["entries"][0]["oid"] == "ZTFcli"
+
+
+def test_offline_reindex_does_not_claim_a_successful_run(tmp_path):
+    _write_case_bundle(tmp_path)
+    timestamp = "2026-05-21T00:00:00+00:00"
+    index = build_casefile_index(tmp_path, generated_at=timestamp, last_successful_run=None)
+
+    assert index["case_count"] == 1
+    assert index["generated_at"] == timestamp
+    assert index["last_successful_run"] is None
+    assert "Last successful run: Not yet recorded" in render_index_html(index)
 
 
 def test_index_output_avoids_forbidden_physical_claims(tmp_path):

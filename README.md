@@ -748,7 +748,8 @@ The bounded batch uses the ALeRCE ZTF object endpoint by default; pass
 `--survey lsst` for Rubin/LSST. `--days-back`, `--min-detections`, and
 `--max-objects` control selection. New and refreshed cases request SIMBAD
 context; failures and missing coordinates remain explicit case statuses.
-Existing reports and deep links remain available. The funnel reports
+Cases not refreshed retain their existing reports. Refreshed cases use a single
+nested bundle; obsolete flat exports and stale bundle plots are removed. The funnel reports
 unique objects examined and cases built in the latest successful batch,
 not the size of the retained review queue. The object endpoint does not
 expose a full alert-stream count, so Alerts seen displays “—”.
@@ -757,7 +758,8 @@ claiming a successful live run; same-day, unchanged live reruns retain the
 previous publication timestamp.
 
 The scheduled workflow runs at 06:00 UTC after it lands on the default
-branch. Publication is off by default. To opt in after review, set
+branch and is skipped unless opted in. A manual dispatch can build cases
+without opting in, but caching and publication stay off. To opt in after review, set
 `ARGUS_ENABLE_NIGHTLY_PUBLISH=true` in repository Actions variables and
 select **GitHub Actions** as the source in Settings → Pages. The workflow
 uses the default GitHub token, stores changed case artifacts on the

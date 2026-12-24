@@ -7,6 +7,7 @@ from argus.sources._broker import RequestPacer, number, psf_flux_magnitudes, str
 from argus.sources.schema import SourceProvenance, SurveyDetection, SurveyLightCurve, SurveyObject
 
 _FINK_URL = "https://api.lsst.fink-portal.org/api/v1"
+_DEFAULT_TAG_LIMIT = 100
 _OBJECT_COLUMNS = "r:diaObjectId,r:ra,r:dec,r:nDiaSources,r:firstDiaSourceMjdTai,r:lastDiaSourceMjdTai"
 _PHOTOMETRY_COLUMNS = "r:diaObjectId,r:midpointMjdTai,r:band,r:psfFlux,r:psfFluxErr"
 
@@ -68,18 +69,33 @@ class FinkLsstAdapter:
             return []
         if not self.recent_tag:
             raise ValueError("Fink recent-object queries require a configured alert tag")
-        start = datetime.now(timezone.utc) - timedelta(days=days_back)
-        rows, _ = self._post(
-            "tags", tag=self.recent_tag, n=max_objects,
-            startdate=start.strftime("%Y-%m-%d %H:%M:%S"),
-            columns="r:diaObjectId",
-        )
-        ids = list(dict.fromkeys(str(row["r:diaObjectId"]) for row in rows))[:max_objects]
+        stop = datetime.now(timezone.utc)
+        start = stop - timedelta(days=days_back)
+        limit = max_objects
+        refill_limit = max(limit * 2, _DEFAULT_TAG_LIMIT)
+        while True:
+            rows, _ = self._post(
+                "tags", tag=self.recent_tag, n=limit,
+                startdate=start.strftime("%Y-%m-%d %H:%M:%S"),
+                stopdate=stop.strftime("%Y-%m-%d %H:%M:%S"),
+                columns="r:diaObjectId",
+            )
+            ids: dict[str, None] = {}
+            for row in rows:
+                ids[str(row["r:diaObjectId"])] = None
+                if len(ids) == max_objects:
+                    break
+            if len(ids) == max_objects or len(rows) < limit or limit == refill_limit:
+                break
+            limit = min(limit * 2, refill_limit)
         if not ids:
             return []
-        objects = [obj for obj in self._fetch_objects(ids) if obj.n_detections >= min_detections]
-        self._objects.update((obj.oid, obj) for obj in objects)
-        return objects[:max_objects]
+        objects: dict[str, SurveyObject] = {}
+        for obj in self._fetch_objects(list(ids)):
+            if obj.oid in ids and obj.n_detections >= min_detections:
+                objects.setdefault(obj.oid, obj)
+        self._objects.update(objects)
+        return list(objects.values())
 
     def fetch_lightcurve(self, oid: str) -> SurveyLightCurve:
         oid = str(oid)
