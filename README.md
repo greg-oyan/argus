@@ -717,6 +717,36 @@ unknown upstream alert and object counts remain null. Entries are sorted by revi
 descending, then `oid` ascending for stable tiebreaks. This is a review aid for
 human inspection, not a model result or object-identity claim.
 
+### Nightly pipeline and publication
+
+```bash
+python -m scripts.run_nightly_pipeline --output-dir docs/examples --cache-dir data/cache/catalog --archive-dir data/archive/ztf --max-objects 10 --fallback-existing
+```
+
+The bounded batch uses the ALeRCE ZTF object endpoint by default; pass
+`--survey lsst` for Rubin/LSST. `--days-back`, `--min-detections`, and
+`--max-objects` control selection. New and refreshed cases request SIMBAD
+context; failures and missing coordinates remain explicit case statuses.
+Cases not refreshed retain their existing reports. Refreshed cases use a single
+nested bundle; obsolete flat exports and stale bundle plots are removed. The funnel reports
+unique objects examined and cases built in the latest successful batch,
+not the size of the retained review queue. The object endpoint does not
+expose a full alert-stream count, so Alerts seen displays “—”.
+`--offline-only` and broker-failure fallback re-index existing files without
+claiming a successful live run; same-day, unchanged live reruns retain the
+previous publication timestamp.
+
+The scheduled workflow runs at 06:00 UTC after it lands on the default
+branch. Publication is off by default. To opt in after review, set
+`ARGUS_ENABLE_NIGHTLY_PUBLISH=true` in repository Actions variables and
+select **GitHub Actions** as the source in Settings → Pages. The workflow
+uses the default GitHub token, stores changed case artifacts on the
+`argus-nightly-data` branch (never writes to the default branch), and deploys
+the static `docs/` site via GitHub Pages. GitHub Actions and GitHub Pages
+for this public repo require no paid service or extra secret. Alternatively,
+run the same CLI locally and serve the resulting `docs/` on existing
+static hosting.
+
 The index is a mini-feed for objects prepared for inspection. It is not a
 detector and does not decide object identity.
 

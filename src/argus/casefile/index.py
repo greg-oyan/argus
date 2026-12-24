@@ -402,7 +402,7 @@ def build_casefile_index(
     return {
         "index_version": INDEX_VERSION,
         "generated_at": timestamp,
-        "last_successful_run": last_successful_run or timestamp,
+        "last_successful_run": last_successful_run,
         "pipeline_funnel": {
             "alerts_seen": funnel.get("alerts_seen"),
             "objects_examined": funnel.get("objects_examined"),
@@ -509,6 +509,37 @@ def _priority_block(entry: dict[str, Any]) -> str:
     ])
 
 
+def _render_funnel(index: dict[str, Any]) -> str:
+    counts = _as_dict(index.get("pipeline_funnel"))
+    stages = (
+        ("alerts_seen", "Alerts seen"), ("objects_examined", "Objects examined"),
+        ("cases_built", "Cases built"), ("cases_worth_a_look", "Cases worth a look"),
+    )
+    fields = []
+    for key, label in stages:
+        value = counts.get(key)
+        display = f"{value:,}" if type(value) is int and value >= 0 else "—"
+        fields.append(f"<div><dt>{label}</dt><dd>{display}</dd></div>")
+    timestamp = index.get("last_successful_run")
+    last_run = "Not yet recorded"
+    if isinstance(timestamp, str):
+        try:
+            parsed = datetime.fromisoformat(timestamp.replace("Z", "+00:00"))
+            if parsed.tzinfo is not None:
+                utc = parsed.astimezone(timezone.utc)
+                last_run = f'<time datetime="{_h(timestamp)}">{utc:%d %b %Y, %H:%M} UTC</time>'
+        except ValueError:
+            pass
+    return "\n".join([
+        '<section class="funnel" aria-labelledby="pipeline-funnel">',
+        '<h2 id="pipeline-funnel">Pipeline Funnel</h2>',
+        *(['<p>Sample case files</p>'] if index.get("sample_data") is True else []),
+        "<dl>" + "".join(fields) + "</dl>",
+        f"<p>Last successful run: {last_run}</p>",
+        "</section>",
+    ])
+
+
 def render_index_html(index: dict[str, Any]) -> str:
     """Render a static HTML mini-feed for a case-file index."""
     entries = _as_list(index.get("entries"))
@@ -561,6 +592,11 @@ body {
 }
 main { max-width: 1120px; margin: 0 auto; padding: 42px 20px 56px; }
 header { border-bottom: 1px solid #d8dee8; padding-bottom: 24px; margin-bottom: 24px; }
+.funnel { border: 1px solid #d8dee8; border-radius: 8px; padding: 16px; margin-bottom: 24px; background: white; }
+.funnel dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 12px; margin: 12px 0; }
+.funnel dt { color: #475569; }
+.funnel dd { margin: 0; font-size: 1.4rem; font-weight: 700; }
+.funnel p { margin: 0; }
 h1 { margin: 0 0 10px; font-size: clamp(2rem, 5vw, 4rem); letter-spacing: 0; }
 h2 { margin: 0 0 10px; font-size: 1.35rem; letter-spacing: 0; }
 p { margin: 0 0 12px; }
@@ -646,6 +682,7 @@ footer { color: #5e6a78; font-size: 0.9rem; margin-top: 28px; }
         "not an object-identity claim.</p>",
         f'<span class="count">{count} case file{"s" if count != 1 else ""} available.</span>',
         "</header>",
+        _render_funnel(index),
         '<section class="case-grid">',
         "\n".join(cards),
         "</section>",

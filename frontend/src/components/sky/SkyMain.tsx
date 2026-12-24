@@ -6,6 +6,7 @@ import { staticDemoUrl } from "../../lib/paths";
 import { isPresenterMode, shouldSkipIntro } from "../../lib/presenterMode";
 import { useInvestigationStore } from "../../stores/investigationStore";
 import { useTourStore } from "../../lib/tour";
+import { PipelineFunnel } from "../queue/PipelineFunnel";
 import type {
   CaseFileDetailMap,
   CasefileIndex,
@@ -722,7 +723,10 @@ export function SkyMain({ index, caseDetails, isLoading, error, onOpenCase }: Sk
 
       {!isLoading && !error && entries.length === 0 ? (
         <div className="absolute inset-0 flex items-center justify-center px-6 text-center">
-          <p className="text-sm text-workstation-muted" role="status">No case files are queued for review.</p>
+          <div>
+            {index?.pipeline_funnel && status !== "failed" ? <PipelineFunnel index={index} /> : null}
+            <p className="text-sm text-workstation-muted" role="status">No case files are queued for review.</p>
+          </div>
         </div>
       ) : null}
 
@@ -748,6 +752,7 @@ export function SkyMain({ index, caseDetails, isLoading, error, onOpenCase }: Sk
                 Retry
               </button>
             </div>
+            {index ? <PipelineFunnel index={index} /> : null}
             <CaseList entries={[...skyEntries.map((item) => item.entry), ...missingEntries]} onOpenCase={openCaseFromList} />
           </div>
         </div>
@@ -791,6 +796,7 @@ export function SkyMain({ index, caseDetails, isLoading, error, onOpenCase }: Sk
             Browse case files
           </button>
           <div className="pointer-events-auto mt-2 max-h-[60vh] overflow-auto border border-workstation-line bg-workstation-panel p-2" hidden={!caseListOpen} id="argus-case-list">
+            <PipelineFunnel index={index} />
             <CaseList entries={entries} onOpenCase={openCaseFromList} />
           </div>
         </div>
