@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useId, useMemo, useRef, useState, type ReactNode, type Ref } from "react";
+import { lazy, Suspense, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type Ref } from "react";
 import { motion, useReducedMotion } from "framer-motion";
 import { useInvestigationStore } from "../stores/investigationStore";
 import type { CaseFileDetail, CaseFileDetailMap, CasefileIndex, CasefileIndexEntry } from "../types/casefile";
@@ -453,6 +453,8 @@ export function StoryRoute({
   const reduceMotion = useReducedMotion();
   const chartRef = useRef<LightCurveHandle>(null);
   const mainRef = useRef<HTMLElement>(null);
+  const retryRef = useRef<HTMLButtonElement>(null);
+  const retryOid = useRef<string | null>(null);
   // The per-object subtree below is keyed on the oid, so the expander
   // remounts closed on navigation; keep the parent's mirror of its state in
   // sync or arrow-key navigation would stay disabled after leaving the queue
@@ -494,6 +496,17 @@ export function StoryRoute({
   const detail: CaseFileDetail | null | undefined = entry
     ? caseDetails[entry.oid]
     : undefined;
+  useLayoutEffect(() => {
+    if (retryOid.current === null) return;
+    if (retryOid.current !== oid) {
+      retryOid.current = null;
+      return;
+    }
+    if (detail === undefined) return;
+    retryOid.current = null;
+    if (detail === null) retryRef.current?.focus();
+    else mainRef.current?.focus();
+  }, [caseDetails, detail, oid]);
   const residualPoints = useMemo(
     () => (entry ? linkedResidualPoints(entry.oid, detail) : []),
     [detail, entry],
@@ -560,7 +573,10 @@ export function StoryRoute({
         <main>
           {indexError ? <CaseErrorState message={indexError} onRetry={onRetryIndex} />
             : indexLoading || (entry && detail === undefined) ? <CaseLoadingState />
-              : entry ? <CaseErrorState onRetry={() => onRetryCase(entry)} />
+              : entry ? <CaseErrorState onRetry={() => {
+                retryOid.current = entry.oid;
+                onRetryCase(entry);
+              }} retryRef={retryRef} />
                 : <StoryFallback onBackToSky={onBackToSky} />}
         </main>
       </div>

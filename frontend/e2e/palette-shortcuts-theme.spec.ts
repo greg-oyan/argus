@@ -89,6 +89,43 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 
       await expect(page).toHaveURL(CASE);
     });
 
+    test("dismisses the command palette only on a genuine backdrop click", async ({ page }) => {
+      await page.goto(QUEUE);
+      const searchButton = page.getByRole("button", { name: "Search Ctrl+K" });
+      await searchButton.click();
+      const dialog = page.getByRole("dialog", { name: "Command palette" });
+      const bounds = (await dialog.boundingBox())!;
+
+      await page.mouse.click(bounds.x + 5, bounds.y + 5);
+      await expect(dialog).toBeVisible();
+      await dialog.dispatchEvent("click", { clientX: 0, clientY: 0, detail: 1 });
+      await expect(dialog).toBeVisible();
+      await dialog.dispatchEvent("click", { clientX: 2, clientY: 2, detail: 0 });
+      await expect(dialog).toBeVisible();
+
+      await page.mouse.click(2, 2);
+      await expect(dialog).toHaveCount(0);
+      await expect(searchButton).toBeFocused();
+    });
+
+    test("restores focus when retrying a failed case request", async ({ page }) => {
+      await page.route(DETAIL, (route) => route.fulfill({ status: 503 }), { times: 2 });
+      const url = `${CASE}?view=table`;
+      await page.goto(url);
+      const alert = page.getByRole("alert");
+      const retry = page.getByRole("button", { name: "Retry", exact: true });
+      await expect(alert).toContainText("The case-file JSON could not be loaded.");
+
+      await retry.press("Enter");
+      await expect(alert).toContainText("The case-file JSON could not be loaded.");
+      await expect(retry).toBeFocused();
+
+      await page.keyboard.press("Enter");
+      await expect(page.getByRole("region", { name: "Light-curve observations table" })).toBeVisible();
+      await expect(page.getByRole("main")).toBeFocused();
+      await expect(page).toHaveURL(url);
+    });
+
     test("uses the system theme until toggled and persists the choice with no blocking axe violations", async ({ page }) => {
       await page.goto(QUEUE);
       await expect(page.getByRole("heading", { level: 1 })).toBeVisible();

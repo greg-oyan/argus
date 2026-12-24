@@ -18,7 +18,12 @@ export function WorkstationDialog({ title, onClose, children }: {
       aria-label={title}
       className="m-auto max-h-[85dvh] w-[calc(100%-2rem)] max-w-xl overflow-auto border border-workstation-line bg-workstation-panel p-4 text-workstation-text shadow-xl backdrop:bg-black/60 sm:p-6"
       onCancel={(event) => { event.preventDefault(); onClose(); }}
-      onClick={(event) => { if (event.target === event.currentTarget) onClose(); }}
+      onClick={(event) => {
+        const { clientX, clientY, currentTarget, detail, target } = event;
+        if (target !== currentTarget || detail === 0 || (clientX === 0 && clientY === 0)) return;
+        const { left, right, top, bottom } = currentTarget.getBoundingClientRect();
+        if (clientX < left || clientX > right || clientY < top || clientY > bottom) onClose();
+      }}
       onKeyDown={(event) => {
         event.stopPropagation();
         if (event.key === "Escape") {
