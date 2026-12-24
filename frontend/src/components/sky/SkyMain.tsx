@@ -258,6 +258,7 @@ export function SkyMain({ index, caseDetails, isLoading, error, onOpenCase, clas
   const tourStep = useTourStore((state) => state.step);
   const setTourStep = useTourStore((state) => state.setStep);
   const tourActive = !presenter && tourStep !== "done";
+  const queueTourActive = tourStep === "1" || tourStep === "2";
   // Which of the three narrative beats is showing within tour step "1".
   // Deliberately not persisted: a reload mid-opening restarts the beats.
   const [introBeat, setIntroBeat] = useState(0);
@@ -711,13 +712,13 @@ export function SkyMain({ index, caseDetails, isLoading, error, onOpenCase, clas
         <QueueLead classroom={classroom} detail={caseDetails[entries[0].oid]} entry={entries[0]} sample={Boolean(index?.sample_data)} />
       ) : null}
       {!presenter && entries.length > 0 ? (
-        <div hidden={tourActive}>
+        <div hidden={queueTourActive}>
           <ReviewStreamPanel
             classroom={classroom}
             entries={entries}
             onOpenCase={openCaseFromList}
             sample={Boolean(index?.sample_data)}
-            shortcutsEnabled={!tourActive}
+            shortcutsEnabled={!queueTourActive}
           />
         </div>
       ) : null}

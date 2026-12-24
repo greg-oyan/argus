@@ -12,6 +12,7 @@ import {
   type ReviewHistoryEntry,
 } from "../../lib/localCaseData";
 import { plainHeadline } from "../../lib/plainLanguage";
+import { useInvestigationStore } from "../../stores/investigationStore";
 import type { CasefileIndexEntry } from "../../types/casefile";
 
 const DECISION_ACTIONS = [
@@ -56,7 +57,7 @@ export function ReviewStreamPanel({ entries, classroom, sample, shortcutsEnabled
   const title = useId();
   const [filters, setFilters] = useState(readReviewFilters);
   const [history, setHistory] = useState(readReviewHistory);
-  const [selectedOid, setSelectedOid] = useState<string | null>(null);
+  const [selectedOid, setSelectedOid] = useState(() => useInvestigationStore.getState().selectedOid);
   const [clearedHistory, setClearedHistory] = useState<ReviewHistoryEntry[] | null>(null);
   const [notice, setNotice] = useState("");
   const latest = useMemo(() => {
@@ -105,23 +106,36 @@ export function ReviewStreamPanel({ entries, classroom, sample, shortcutsEnabled
     const selected = next ?? (wasRemoved ? matching[position - 1] : active);
     const outcome = decision === "skipped" ? "Skipped" : `Saved: ${STATUS_LABELS[decision]}`;
     const onward = next ? ` Next: ${next.oid}.` : selected ? " End of the filtered queue." : " No matching cases remain.";
-    if (saveHistory([{ oid, decision, saved_at: new Date().toISOString() }, ...history], `${outcome} for ${oid}.${onward}`)) {
+    if (saveHistory([{ oid, decision, saved_at: new Date().toISOString() }, ...readReviewHistory()], `${outcome} for ${oid}.${onward}`)) {
       setClearedHistory(null);
       setSelectedOid(selected?.oid ?? null);
     }
   }
 
   function clearHistory() {
-    if (saveHistory([], "Decision history cleared.")) setClearedHistory(history);
+    const current = readReviewHistory();
+    if (saveHistory([], "Decision history cleared.")) setClearedHistory(current);
   }
 
   function undo() {
+    const current = readReviewHistory();
     if (clearedHistory) {
-      if (saveHistory(clearedHistory, "Decision history restored.")) setClearedHistory(null);
+      const restored = [...current, ...clearedHistory].sort((a, b) => Date.parse(b.saved_at) - Date.parse(a.saved_at));
+      if (saveHistory(restored, "Decision history restored.")) setClearedHistory(null);
       return;
     }
-    const [last, ...rest] = history;
-    if (last && saveHistory(rest, `Decision undone for ${last.oid}.`)) setSelectedOid(last.oid);
+    const [last] = history;
+    if (!last) return;
+    const index = current.findIndex(({ oid, decision, saved_at }) =>
+      oid === last.oid && decision === last.decision && saved_at === last.saved_at,
+    );
+    if (index === -1) {
+      setHistory(current);
+      setNotice("That decision was already removed.");
+      return;
+    }
+    current.splice(index, 1);
+    if (saveHistory(current, `Decision undone for ${last.oid}.`)) setSelectedOid(last.oid);
   }
 
   function jumpTo(oid: string) {

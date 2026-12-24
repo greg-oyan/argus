@@ -340,6 +340,7 @@ function StoryHero({
         className="mb-3 inline-flex border border-workstation-line bg-workstation-panel"
         data-argus-skip-keynav
         onKeyDown={(event) => {
+          if (event.altKey || event.ctrlKey || event.metaKey) return;
           const index = views.indexOf(view);
           const next = event.key === "ArrowLeft" ? (index + views.length - 1) % views.length
             : event.key === "ArrowRight" ? (index + 1) % views.length

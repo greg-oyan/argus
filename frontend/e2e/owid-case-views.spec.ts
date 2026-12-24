@@ -26,6 +26,29 @@ test.beforeEach(async ({ page }) => {
   await page.route("https://aladin.cds.unistra.fr/**", (route) => route.abort());
 });
 
+test("keeps pinned observations and leaves modified arrows to the browser", async ({ page }) => {
+  await page.goto(CASE);
+  await page.getByRole("button", { name: "Open expert view" }).click();
+  const expertChart = page.getByTestId("light-curve-panel").last();
+  await expertChart.locator('svg path[fill="#d46a6a"][transform]').first().click();
+  const pinned = page.getByText("selected observation pinned", { exact: true });
+  await expect(pinned).toBeVisible();
+
+  const table = page.getByRole("tab", { name: "Table", exact: true });
+  await table.click();
+  await expect(pinned).toBeVisible();
+  const uncanceled = await table.evaluate((tab) => [
+    { altKey: true }, { ctrlKey: true }, { metaKey: true },
+  ].every((modifier) => tab.dispatchEvent(new KeyboardEvent("keydown", {
+    key: "ArrowLeft", bubbles: true, cancelable: true, ...modifier,
+  }))));
+  expect(uncanceled).toBe(true);
+  await expect(page).toHaveURL(`${CASE}?view=table`);
+  await table.press("ArrowLeft");
+  await expect(page).toHaveURL(`${CASE}?view=chart`);
+  await expect(pinned).toBeVisible();
+});
+
 for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 }]) {
   test.describe(`${viewport.width}×${viewport.height}`, () => {
     test.use({ viewport });

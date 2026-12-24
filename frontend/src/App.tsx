@@ -172,10 +172,10 @@ export default function App() {
   }, [index]);
 
   useEffect(() => {
-    if (route.mode === "case" && route.oid) {
+    if (route.mode === "case" && route.oid && route.oid !== useInvestigationStore.getState().selectedOid) {
       setSelectedOid(route.oid);
     }
-  }, [route, setSelectedOid]);
+  }, [route.mode, route.oid, setSelectedOid]);
 
   useEffect(() => window.scrollTo(0, 0), [route.mode, route.oid]);
 

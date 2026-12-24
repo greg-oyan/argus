@@ -12,6 +12,62 @@ test.beforeEach(async ({ page }) => {
   await page.route("https://aladin.cds.unistra.fr/**", (route) => route.abort());
 });
 
+test("keeps decisions made in other tabs when saving, undoing or restoring history", async ({ context, page }) => {
+  const other = await context.newPage();
+  await other.route("https://aladin.cds.unistra.fr/**", (route) => route.abort());
+  await Promise.all([page.goto(QUEUE), other.goto(QUEUE)]);
+  const stream = page.getByRole("region", { name: "Review stream" });
+  const otherStream = other.getByRole("region", { name: "Review stream" });
+  const history = stream.getByRole("list", { name: "Decision history" });
+  const rows = history.getByRole("listitem");
+  const decide = (name: string) => stream.getByRole("button", { name, exact: true }).click();
+  const decideElsewhere = (name: string) => otherStream.getByRole("button", { name, exact: true }).click();
+
+  await expect(stream.getByText("No decisions recorded yet.")).toBeVisible();
+  await decideElsewhere("Follow up");
+  await decide("Needs check");
+  await expect(rows).toHaveCount(2);
+  await decideElsewhere("Routine");
+  await decide("Undo");
+  await expect(rows).toHaveCount(2);
+  await expect(rows.nth(0)).toContainText("Routine");
+  await expect(rows.nth(1)).toContainText("Follow up");
+
+  await decideElsewhere("Skip");
+  await decide("Clear history");
+  await expect(stream.getByText("No decisions recorded yet.")).toBeVisible();
+  await decideElsewhere("Needs check");
+  await decide("Undo");
+  await expect(rows).toHaveCount(4);
+  await expect(rows.nth(0)).toContainText("Needs check");
+  await expect(rows.nth(1)).toContainText("Skipped");
+  await expect(rows.nth(2)).toContainText("Routine");
+  await expect(rows.nth(3)).toContainText("Follow up");
+});
+
+test("resumes the reviewed object when leaving case tour step three", async ({ page }) => {
+  await page.goto(QUEUE);
+  const stream = page.getByRole("region", { name: "Review stream" });
+  await expect(stream).toBeVisible();
+  await page.getByRole("button", { name: "Start tour" }).click();
+  const intro = page.getByRole("dialog", { name: "Step 1 of 3" });
+  await expect(stream).toBeHidden();
+  for (let beat = 0; beat < 3; beat++) {
+    await intro.getByRole("button", { name: "Next" }).click();
+  }
+  const stepTwo = page.getByRole("dialog", { name: "Step 2 of 3" });
+  await expect(stream).toBeHidden();
+  await stepTwo.getByRole("button", { name: "Next" }).click();
+  await stream.getByRole("button", { name: "Next", exact: true }).click();
+  await stream.getByRole("button", { name: "Open case file" }).click();
+  await expect(page).toHaveURL(`/workstation/#case/${SECOND}`);
+  await expect(page.getByRole("dialog", { name: "Step 3 of 3" })).toBeVisible();
+  await page.getByRole("button", { name: "Back to sky" }).click();
+  await expect(stream.getByRole("heading", { name: SECOND })).toBeVisible();
+  await page.keyboard.press("j");
+  await expect(stream.getByRole("heading", { name: THIRD })).toBeVisible();
+});
+
 for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 }]) {
   test.describe(`${viewport.width}×${viewport.height}`, () => {
     test.use({ viewport });
