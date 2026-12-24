@@ -1,11 +1,15 @@
-import { useCallback, useEffect, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useState } from "react";
 import { ErrorBoundary, RouteErrorFallback } from "./components/ErrorBoundary";
+import { CaseLoadingState } from "./components/case/CaseLoadingState";
 import { SkyMain } from "./components/sky/SkyMain";
-import { StoryRoute } from "./routes/StoryRoute";
 import { loadCasefileIndex } from "./lib/casefileIndex";
 import { loadCaseFileDetails } from "./lib/casefileLoader";
 import { useInvestigationStore } from "./stores/investigationStore";
 import type { CaseFileDetailMap, CasefileIndex } from "./types/casefile";
+
+const StoryRoute = lazy(() =>
+  import("./routes/StoryRoute").then((module) => ({ default: module.StoryRoute })),
+);
 
 type Route =
   | { mode: "queue"; oid: null }
@@ -178,14 +182,16 @@ export default function App() {
           onOpenCase={navigateToCase}
         />
       ) : (
-        <StoryRoute
-          caseDetails={caseDetails}
-          index={index}
-          oid={route.oid ?? selectedOid}
-          onBackToSky={navigateToQueue}
-          onNavigateRelative={navigateRelative}
-          onOpenCase={navigateToCase}
-        />
+        <Suspense fallback={<CaseLoadingState />}>
+          <StoryRoute
+            caseDetails={caseDetails}
+            index={index}
+            oid={route.oid ?? selectedOid}
+            onBackToSky={navigateToQueue}
+            onNavigateRelative={navigateRelative}
+            onOpenCase={navigateToCase}
+          />
+        </Suspense>
       )}
     </ErrorBoundary>
   );
