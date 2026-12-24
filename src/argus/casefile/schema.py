@@ -196,6 +196,13 @@ class CaseFile:
     cross_survey_context: Optional[CrossSurveyContext] = None
     evidence_narrative: Optional[EvidenceNarrative] = None
     schema_version: str = SCHEMA_VERSION
+    source_survey: Optional[str] = None
+    source_provenance: Optional[dict[str, Any]] = None
 
     def to_dict(self) -> dict[str, Any]:
-        return asdict(self)
+        data = asdict(self)
+        if self.source_survey is None:
+            del data["source_survey"]
+        if self.source_provenance is None:
+            del data["source_provenance"]
+        return data

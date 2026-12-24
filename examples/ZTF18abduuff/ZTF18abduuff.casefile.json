@@ -225,6 +225,7 @@
       "Only 2 usable detection(s) are present, below the minimum for a stable review assessment."
     ],
     "cautions": [
+      "Only 0 of 3 core evidence checks are available. Limited confidence caps the score at 2/10.",
       "Load more local detections before using this assessment for triage.",
       "This deterministic assessment supports review triage only. It is not a classification, model verdict, or claim about physical identity."
     ],
@@ -254,6 +255,9 @@
       "variability_texture_status": "insufficient_data",
       "variability_behavior_hint": null,
       "feature_summary_status": "insufficient_data",
+      "evidence_checks_available": 0,
+      "evidence_checks_total": 3,
+      "confidence_tier": "limited",
       "sncosmo_template_probe_status": "insufficient_data",
       "cross_survey_context_status": "not_requested",
       "tensor_manifest_available": true,

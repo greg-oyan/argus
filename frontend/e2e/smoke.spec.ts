@@ -9,6 +9,15 @@ async function expectNoSeriousAxeViolations(page: Page) {
   ).toEqual([]);
 }
 
+async function expectPipelineFunnel(page: Page, lastRun: string) {
+  const funnel = page.getByRole("region", { name: "Pipeline Funnel" });
+  await expect(funnel).toBeVisible();
+  for (const label of ["Alerts seen", "Objects examined", "Cases built", "Cases worth a look"]) {
+    await expect(funnel.getByText(label, { exact: true })).toBeVisible();
+  }
+  await expect(funnel.getByText("Last successful run:", { exact: false })).toContainText(lastRun);
+}
+
 test("the workstation queue and opened case have no serious or critical axe violations", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.route("https://aladin.cds.unistra.fr/**", (route) =>
@@ -20,6 +29,8 @@ test("the workstation queue and opened case have no serious or critical axe viol
   await page.getByRole("button", { name: "Browse case files" }).click();
   const caseButton = page.getByRole("button", { name: /ZTF18abujsbq/ });
   await expect(caseButton).toBeVisible();
+  await expectPipelineFunnel(page, "Not yet recorded");
+  await expect(page.getByText("Sample case files", { exact: true })).toBeVisible();
   await expectNoSeriousAxeViolations(page);
   await caseButton.click();
 
@@ -27,6 +38,37 @@ test("the workstation queue and opened case have no serious or critical axe viol
   await expect(page.getByTestId("story-root")).toBeVisible();
   await expect(page.getByRole("heading", { name: "What is this?" })).toBeVisible();
   await expect(page.getByTestId("light-curve-panel")).toBeVisible();
+  await expectNoSeriousAxeViolations(page);
+});
+
+test("landing and review pages show accessible funnel data and handle an unavailable index", async ({ page }) => {
+  await page.goto("/examples/index.html");
+  await expectPipelineFunnel(page, "Not yet recorded");
+  await expectNoSeriousAxeViolations(page);
+
+  await page.route("**/examples/index.json", (route) => route.fulfill({ json: {
+    last_successful_run: "2026-12-01T06:00:00Z",
+    pipeline_funnel: { alerts_seen: null, objects_examined: 0, cases_built: 3, cases_worth_a_look: 1 },
+  } }));
+  await page.goto("/");
+  await expectPipelineFunnel(page, "1 Dec 2026, 06:00 UTC");
+  await expect(page.getByRole("region", { name: "Pipeline Funnel" }).locator("dd")).toHaveText(["—", "0", "3", "1"]);
+  await expectNoSeriousAxeViolations(page);
+
+  await page.unroute("**/examples/index.json");
+  await page.route("**/examples/index.json", (route) => route.fulfill({ status: 503 }));
+  await page.reload();
+  await expectPipelineFunnel(page, "Not yet recorded");
+  await expect(page.getByRole("region", { name: "Pipeline Funnel" }).locator("dd")).toHaveText(["—", "—", "—", "—"]);
+});
+
+test("the landing page links to an accessible benchmark report", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("link", { name: "Time-Machine Benchmark" }).click();
+  await expect(page).toHaveURL(/\/timemachine\/index\.html$/);
+  await expect(page.getByRole("heading", { name: "Argus time machine" })).toBeVisible();
+  await expect(page.getByRole("rowheader", { name: "Simple amplitude baseline" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Download results JSON" })).toHaveAttribute("href", "results.json");
   await expectNoSeriousAxeViolations(page);
 });
 

@@ -1,6 +1,14 @@
 {
   "index_version": "1.2",
   "generated_at": "2026-06-10T00:12:59+00:00",
+  "last_successful_run": null,
+  "pipeline_funnel": {
+    "alerts_seen": null,
+    "objects_examined": null,
+    "cases_built": 6,
+    "cases_worth_a_look": 3,
+    "source_survey": null
+  },
   "casefile_dir": "examples",
   "case_count": 6,
   "sort_order": "review_priority_desc_then_oid",
@@ -48,16 +56,24 @@
         "caveat": "This deterministic assessment supports review triage only. It is not a classification, model verdict, or claim about physical identity."
       },
       "review_priority": {
-        "score": 9,
+        "score": 10,
         "level": "high",
         "reasons": [
-          "Gaussian bump comparator indicates the single smooth bump is not a clean fit.",
-          "Variability texture suggests repeated or irregular behavior.",
-          "Standard descriptive features were computed.",
-          "Template-family probe is limited by missing required context.",
-          "Cross-survey context was not requested.",
-          "A recommended next check is recorded for human review."
+          "147 detections provide a relatively dense local record.",
+          "Coverage spans 2840 days, enough to inspect long-baseline behavior.",
+          "Both g and r observations are present for cross-band review.",
+          "The largest observed per-band magnitude range is wide (1.10 mag).",
+          "Median g/r magnitudes differ enough to merit cross-band inspection (1.55 mag).",
+          "Standard descriptive light-curve features were computed.",
+          "Feature amplitude implies a wide observed range (1.10 mag).",
+          "Feature scatter is high for this detection set (0.26 mag).",
+          "Gaussian bump fit leaves elevated residual structure (reduced chi-squared about 2.4).",
+          "Largest Gaussian residual is 0.81 mag.",
+          "Variability texture shows repeated or irregular directional changes.",
+          "Variability texture scatter is materially larger than typical reported errors.",
+          "Tensor mask diagnostics are available (92% bins masked)."
         ],
+        "source": "anomaly_assessment",
         "caveat": "Review priority is a queue sorting heuristic. It orders the review queue for inspection; it is not a model score or object-identity claim."
       },
       "top_recommended_next_check": "Run the optional cross-survey context check at RA=286.67280, Dec=9.63316 if network access and optional dependencies are available.",
@@ -111,15 +127,19 @@
         "caveat": "This deterministic assessment supports review triage only. It is not a classification, model verdict, or claim about physical identity."
       },
       "review_priority": {
-        "score": 7,
+        "score": 8,
         "level": "high",
         "reasons": [
-          "Gaussian bump comparator indicates the single smooth bump is not a clean fit.",
-          "Standard descriptive features were computed.",
-          "Template-family probe is limited by missing required context.",
-          "Cross-survey context was not requested.",
-          "A recommended next check is recorded for human review."
+          "19 detections provide a usable local record.",
+          "Coverage spans 2897 days, enough to inspect long-baseline behavior.",
+          "Both g and r observations are present for cross-band review.",
+          "The largest observed per-band magnitude range is moderate (0.49 mag).",
+          "Median g/r magnitudes differ enough to merit cross-band inspection (1.52 mag).",
+          "Standard descriptive light-curve features were computed.",
+          "Gaussian bump fit leaves elevated residual structure (reduced chi-squared about 2.2).",
+          "Tensor mask diagnostics are available (89% bins masked)."
         ],
+        "source": "anomaly_assessment",
         "caveat": "Review priority is a queue sorting heuristic. It orders the review queue for inspection; it is not a model score or object-identity claim."
       },
       "top_recommended_next_check": "Run the optional cross-survey context check at RA=286.62936, Dec=1.94183 if network access and optional dependencies are available.",
@@ -173,14 +193,16 @@
         "caveat": "This deterministic assessment supports review triage only. It is not a classification, model verdict, or claim about physical identity."
       },
       "review_priority": {
-        "score": 4,
+        "score": 5,
         "level": "medium",
         "reasons": [
-          "Standard descriptive features were computed.",
-          "Template-family probe is limited by missing required context.",
-          "Cross-survey context was not requested.",
-          "A recommended next check is recorded for human review."
+          "10 detections provide a usable local record.",
+          "Coverage spans 2917 days, enough to inspect long-baseline behavior.",
+          "Both g and r observations are present for cross-band review.",
+          "Standard descriptive light-curve features were computed.",
+          "Tensor mask diagnostics are available (87% bins masked)."
         ],
+        "source": "anomaly_assessment",
         "caveat": "Review priority is a queue sorting heuristic. It orders the review queue for inspection; it is not a model score or object-identity claim."
       },
       "top_recommended_next_check": "Run the optional cross-survey context check at RA=284.45227, Dec=9.60622 if network access and optional dependencies are available.",
@@ -218,27 +240,28 @@
       "context_enriched": false,
       "anomaly_assessment": {
         "status": "available",
-        "score": 3,
-        "label": "medium",
+        "score": 2,
+        "label": "low",
         "drivers": [
           "Coverage spans 2865 days, enough to inspect long-baseline behavior.",
           "Both g and r observations are present for cross-band review."
         ],
         "cautions": [
+          "Only 0 of 3 core evidence checks are available. Limited confidence caps the score at 2/10.",
           "Only 3 detections are available, so sparse sampling limits confidence.",
-          "Feature summary status is insufficient_data.",
-          "Gaussian bump comparator status is insufficient_data."
+          "Feature summary status is insufficient_data."
         ],
         "caveat": "This deterministic assessment supports review triage only. It is not a classification, model verdict, or claim about physical identity."
       },
       "review_priority": {
-        "score": 3,
-        "level": "medium",
+        "score": 2,
+        "level": "low",
         "reasons": [
-          "Template-family probe is limited by insufficient usable data.",
-          "Cross-survey context was not requested.",
-          "A recommended next check is recorded for human review."
+          "Coverage spans 2865 days, enough to inspect long-baseline behavior.",
+          "Both g and r observations are present for cross-band review.",
+          "Only 0 of 3 core evidence checks are available. Limited confidence caps the score at 2/10."
         ],
+        "source": "anomaly_assessment",
         "caveat": "Review priority is a queue sorting heuristic. It orders the review queue for inspection; it is not a model score or object-identity claim."
       },
       "top_recommended_next_check": "Run the optional cross-survey context check at RA=12.50755, Dec=42.65244 if network access and optional dependencies are available.",
@@ -275,8 +298,8 @@
       "context_enriched": false,
       "anomaly_assessment": {
         "status": "available",
-        "score": 7,
-        "label": "high",
+        "score": 2,
+        "label": "low",
         "drivers": [
           "17 detections provide a usable local record.",
           "Coverage spans 2503 days, enough to inspect long-baseline behavior.",
@@ -284,20 +307,25 @@
           "The largest observed per-band magnitude range is moderate (0.89 mag)."
         ],
         "cautions": [
+          "Only 0 of 3 core evidence checks are available. Limited confidence caps the score at 2/10.",
           "Feature summary status is insufficient_data.",
-          "Gaussian bump comparator status is insufficient_data.",
-          "Variability texture status is insufficient_data."
+          "Gaussian bump comparator status is insufficient_data."
         ],
         "caveat": "This deterministic assessment supports review triage only. It is not a classification, model verdict, or claim about physical identity."
       },
       "review_priority": {
-        "score": 3,
-        "level": "medium",
+        "score": 2,
+        "level": "low",
         "reasons": [
-          "Template-family probe is limited by missing required context.",
-          "Cross-survey context was not requested.",
-          "A recommended next check is recorded for human review."
+          "17 detections provide a usable local record.",
+          "Coverage spans 2503 days, enough to inspect long-baseline behavior.",
+          "Both g and r observations are present for cross-band review.",
+          "The largest observed per-band magnitude range is moderate (0.89 mag).",
+          "Median g/r magnitudes differ enough to merit cross-band inspection (1.57 mag).",
+          "Brightest-to-median magnitude delta is substantial (0.52 mag).",
+          "Only 0 of 3 core evidence checks are available. Limited confidence caps the score at 2/10."
         ],
+        "source": "anomaly_assessment",
         "caveat": "Review priority is a queue sorting heuristic. It orders the review queue for inspection; it is not a model score or object-identity claim."
       },
       "top_recommended_next_check": "Run the optional cross-survey context check at RA=254.67831, Dec=-23.74590 if network access and optional dependencies are available.",
@@ -340,19 +368,20 @@
           "Only 2 usable detection(s) are present, below the minimum for a stable review assessment."
         ],
         "cautions": [
+          "Only 0 of 3 core evidence checks are available. Limited confidence caps the score at 2/10.",
           "Load more local detections before using this assessment for triage.",
           "This deterministic assessment supports review triage only. It is not a classification, model verdict, or claim about physical identity."
         ],
         "caveat": "This deterministic assessment supports review triage only. It is not a classification, model verdict, or claim about physical identity."
       },
       "review_priority": {
-        "score": 3,
-        "level": "medium",
+        "score": 0,
+        "level": "low",
         "reasons": [
-          "Template-family probe is limited by insufficient usable data.",
-          "Cross-survey context was not requested.",
-          "A recommended next check is recorded for human review."
+          "Only 2 usable detection(s) are present, below the minimum for a stable review assessment.",
+          "Only 0 of 3 core evidence checks are available. Limited confidence caps the score at 2/10."
         ],
+        "source": "anomaly_assessment",
         "caveat": "Review priority is a queue sorting heuristic. It orders the review queue for inspection; it is not a model score or object-identity claim."
       },
       "top_recommended_next_check": "Run the optional cross-survey context check at RA=258.22591, Dec=-20.73201 if network access and optional dependencies are available.",
@@ -363,5 +392,6 @@
         "light_curve_png": "ZTF18abduuff/ZTF18abduuff.lightcurve.png"
       }
     }
-  ]
+  ],
+  "sample_data": true
 }

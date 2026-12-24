@@ -6,6 +6,8 @@ import { CutoutErrorFallback, ErrorBoundary } from "../components/ErrorBoundary"
 import { CaseErrorState } from "../components/case/CaseErrorState";
 import { CaseLoadingState } from "../components/case/CaseLoadingState";
 import { LightCurvePanel } from "../components/case/LightCurvePanel";
+import { CaseExports } from "../components/case/CaseExports";
+import { ClassroomReflection } from "../components/case/ClassroomReflection";
 import { StoryExpertExpander, type ExpertTab } from "../components/story/StoryExpertExpander";
 import { StorySkyCutout } from "../components/story/StorySkyCutout";
 import {
@@ -24,6 +26,8 @@ import {
 } from "../lib/plainLanguage";
 import { isPresenterMode } from "../lib/presenterMode";
 import { useTourStore } from "../lib/tour";
+import { caseVersionDate } from "../lib/caseExports";
+import { mostRecentNote, type ClassroomNote } from "../lib/localCaseData";
 
 interface StoryRouteProps {
   index: CasefileIndex | null;
@@ -32,6 +36,11 @@ interface StoryRouteProps {
   onBackToSky: () => void;
   onNavigateRelative: (delta: number) => void;
   onOpenCase: (oid: string) => void;
+  classroom: boolean;
+  followed: string[];
+  onToggleClassroom: () => void;
+  onToggleFollowed: (oid: string) => boolean;
+  requestedVersion: string | null;
 }
 
 function findEntry(
@@ -63,6 +72,8 @@ function StoryNav({
   oid,
   hasPrev,
   hasNext,
+  classroom,
+  onToggleClassroom,
   onBackToSky,
   onPrev,
   onNext,
@@ -70,13 +81,15 @@ function StoryNav({
   oid: string;
   hasPrev: boolean;
   hasNext: boolean;
+  classroom: boolean;
+  onToggleClassroom: () => void;
   onBackToSky: () => void;
   onPrev: () => void;
   onNext: () => void;
 }) {
   return (
-    <nav className="sticky top-0 z-20 flex items-center justify-between gap-3 border-b border-workstation-line bg-workstation-bg/95 px-4 py-3 backdrop-blur sm:px-6">
-      <div className="flex items-center gap-3">
+    <nav className="sticky top-0 z-20 flex flex-wrap items-center justify-between gap-2 border-b border-workstation-line bg-workstation-bg/95 px-4 py-3 backdrop-blur sm:px-6">
+      <div className="flex flex-wrap items-center gap-2">
         <button
           className="argus-focus-visible border border-workstation-line bg-workstation-panel px-3 py-2 text-sm text-white hover:border-workstation-accent"
           onClick={onBackToSky}
@@ -87,6 +100,7 @@ function StoryNav({
         <span className="hidden font-mono text-[0.62rem] uppercase tracking-[0.18em] text-workstation-muted sm:inline">
           Esc
         </span>
+        <button aria-pressed={classroom} className="argus-focus-visible border border-workstation-line px-2 py-2 text-sm text-white aria-pressed:border-workstation-accent" onClick={onToggleClassroom} type="button">Classroom Mode</button>
       </div>
       <div className="flex items-center gap-2 font-mono text-xs text-workstation-muted">
         <span className="hidden sm:inline">{oid}</span>
@@ -152,7 +166,7 @@ function WhatAmILookingAtPopover() {
   );
 }
 
-function StoryHeader({ entry }: { entry: CasefileIndexEntry }) {
+function StoryHeader({ entry, concealed, date }: { entry: CasefileIndexEntry; concealed: boolean; date?: string }) {
   const headline = plainHeadline(entry);
   const reviewLevel = plainReviewLevel(entry.review_priority);
   return (
@@ -161,12 +175,15 @@ function StoryHeader({ entry }: { entry: CasefileIndexEntry }) {
         <p className="font-mono text-xs uppercase tracking-[0.22em] text-workstation-accent">
           {entry.oid}
         </p>
-        <h1 className="mt-4 text-3xl font-semibold leading-tight text-white sm:text-4xl sm:leading-[1.15]">
-          {headline}
-        </h1>
-        <p className="mt-3 font-mono text-xs uppercase tracking-[0.18em] text-workstation-muted">
-          {reviewLevel}
+        <p className="mt-3 inline-block border border-workstation-line px-2 py-1 text-sm text-workstation-text">
+          Case version: {date ?? "Not recorded"}
         </p>
+        <h1 className="mt-4 text-3xl font-semibold leading-tight text-white sm:text-4xl sm:leading-[1.15]">
+          {concealed ? "Light curve and evidence" : headline}
+        </h1>
+        {!concealed ? <p className="mt-3 font-mono text-xs uppercase tracking-[0.18em] text-workstation-muted">
+          {reviewLevel}
+        </p> : null}
         <div className="mt-6">
           <WhatAmILookingAtPopover />
         </div>
@@ -344,8 +361,14 @@ export function StoryRoute({
   onBackToSky,
   onNavigateRelative,
   onOpenCase,
+  classroom,
+  followed,
+  onToggleClassroom,
+  onToggleFollowed,
+  requestedVersion,
 }: StoryRouteProps) {
   const [activeExpertTab, setActiveExpertTab] = useState<ExpertTab | null>(null);
+  const [savedNote, setSavedNote] = useState<ClassroomNote>();
   const reduceMotion = useReducedMotion();
   // The per-object subtree below is keyed on the oid, so the expander
   // remounts closed on navigation; keep the parent's mirror of its state in
@@ -440,12 +463,14 @@ export function StoryRoute({
     return (
       <div className="min-h-screen bg-workstation-bg">
         <StoryNav
+          classroom={classroom}
           hasNext={hasNext}
           hasPrev={hasPrev}
           oid={entry.oid}
           onBackToSky={onBackToSky}
           onNext={() => onNavigateRelative(1)}
           onPrev={() => onNavigateRelative(-1)}
+          onToggleClassroom={onToggleClassroom}
         />
         <CaseLoadingState />
       </div>
@@ -455,18 +480,31 @@ export function StoryRoute({
     return (
       <div className="min-h-screen bg-workstation-bg">
         <StoryNav
+          classroom={classroom}
           hasNext={hasNext}
           hasPrev={hasPrev}
           oid={entry.oid}
           onBackToSky={onBackToSky}
           onNext={() => onNavigateRelative(1)}
           onPrev={() => onNavigateRelative(-1)}
+          onToggleClassroom={onToggleClassroom}
         />
         <CaseErrorState />
       </div>
     );
   }
 
+  const casefile = {
+    ...detail,
+    generated_at: detail.generated_at ?? entry.generated_at,
+    source_date: detail.source_date ?? entry.source_date,
+  };
+  const date = caseVersionDate(casefile);
+  const caseVersion = date ?? null;
+  const note = savedNote?.oid === entry.oid && savedNote.case_version === caseVersion
+    ? savedNote
+    : mostRecentNote(entry.oid, caseVersion);
+  const concealed = classroom && !note;
   return (
     <motion.div
       animate={{ opacity: 1 }}
@@ -476,12 +514,14 @@ export function StoryRoute({
       transition={reduceMotion ? { duration: 0 } : { duration: 0.4, ease: [0.16, 1, 0.3, 1] }}
     >
       <StoryNav
+        classroom={classroom}
         hasNext={hasNext}
         hasPrev={hasPrev}
         oid={entry.oid}
         onBackToSky={onBackToSky}
         onNext={() => onNavigateRelative(1)}
         onPrev={() => onNavigateRelative(-1)}
+        onToggleClassroom={onToggleClassroom}
       />
       {/*
         Keyed on the oid so navigating between objects remounts the whole
@@ -490,7 +530,11 @@ export function StoryRoute({
         playback state never survive an object change this way.
       */}
       <div key={entry.oid}>
-        <StoryHeader entry={entry} />
+        <StoryHeader concealed={concealed} date={date} entry={entry} />
+        {requestedVersion && requestedVersion !== date ? (
+          <p className="mx-auto max-w-3xl px-4 pb-4 text-workstation-text" role="status">The requested case version ({requestedVersion}) is not available. Showing the available case version.</p>
+        ) : null}
+        {!concealed ? <CaseExports casefile={casefile} followed={followed.includes(entry.oid)} onFollow={() => onToggleFollowed(entry.oid)} studentNote={classroom ? note?.explanation : undefined} /> : null}
         <section className="bg-workstation-panel/40 px-4 pb-10 pt-10 sm:px-8 sm:pb-14 sm:pt-14">
           <div className="mx-auto max-w-4xl">
             {/* If only the cutout throws, the rest of the story (chart,
@@ -511,8 +555,12 @@ export function StoryRoute({
           lightCurvePoints={lightCurvePoints}
           residuals={residualPoints}
         />
-        <ThreeQuestions detail={detail} entry={entry} />
-        <StoryExpertExpander
+        {classroom ? (
+          <ClassroomReflection caseVersion={caseVersion} key={caseVersion ?? ""} note={note} oid={entry.oid} onSave={setSavedNote}>
+            <ThreeQuestions detail={detail} entry={entry} />
+          </ClassroomReflection>
+        ) : <ThreeQuestions detail={detail} entry={entry} />}
+        {!concealed ? <StoryExpertExpander
           caseDetails={caseDetails}
           detail={detail}
           entries={entries}
@@ -520,7 +568,7 @@ export function StoryRoute({
           onActiveTabChange={setActiveExpertTab}
           onBackToQueue={onBackToSky}
           onOpenCase={onOpenCase}
-        />
+        /> : null}
       </div>
     </motion.div>
   );

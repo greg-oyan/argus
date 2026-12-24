@@ -3,9 +3,13 @@ import { motion, useReducedMotion } from "framer-motion";
 import { initAladinHardened } from "../../lib/aladinInit";
 import { plainHeadline } from "../../lib/plainLanguage";
 import { staticDemoUrl } from "../../lib/paths";
-import { isPresenterMode, shouldSkipIntro } from "../../lib/presenterMode";
+import { isPresenterMode } from "../../lib/presenterMode";
 import { useInvestigationStore } from "../../stores/investigationStore";
 import { useTourStore } from "../../lib/tour";
+import { downloadJson } from "../../lib/localCaseData";
+import { buildPermalink } from "../../lib/caseExports";
+import { PipelineFunnel } from "../queue/PipelineFunnel";
+import { QueueLead } from "../queue/QueueLead";
 import type {
   CaseFileDetailMap,
   CasefileIndex,
@@ -19,6 +23,9 @@ interface SkyMainProps {
   isLoading: boolean;
   error: string | null;
   onOpenCase: (oid: string) => void;
+  classroom: boolean;
+  followed: string[];
+  onToggleClassroom: () => void;
 }
 
 type SkyStatus = "idle" | "loading" | "ready" | "failed";
@@ -29,8 +36,6 @@ interface SkyEntry {
   dec: number;
 }
 
-const OVERLAY_STORAGE_KEY = "argus.workstation.skyOverlayDismissed.v1";
-const OVERLAY_AUTO_FADE_MS = 6500;
 const FLY_TO_FOV = 0.3;
 const FLY_TO_DURATION = 1.2;
 const OPEN_CASE_DELAY_MS = 320;
@@ -193,14 +198,6 @@ function buildSelectionDraw() {
   };
 }
 
-function overlayWasDismissed(): boolean {
-  try {
-    return sessionStorage.getItem(OVERLAY_STORAGE_KEY) === "1";
-  } catch {
-    return false;
-  }
-}
-
 // Phase 6C narrative opening: tour step 1 shows these three beats in
 // sequence before flowing into the existing "Click any glowing object"
 // step. Approved copy — do not embellish.
@@ -233,7 +230,7 @@ function CaseList({ entries, onOpenCase }: { entries: CasefileIndexEntry[]; onOp
   );
 }
 
-export function SkyMain({ index, caseDetails, isLoading, error, onOpenCase }: SkyMainProps) {
+export function SkyMain({ index, caseDetails, isLoading, error, onOpenCase, classroom, followed, onToggleClassroom }: SkyMainProps) {
   const selectedOid = useInvestigationStore((state) => state.selectedOid);
   const setSelectedOid = useInvestigationStore((state) => state.setSelectedOid);
   const setHoveredOid = useInvestigationStore((state) => state.setHoveredOid);
@@ -259,16 +256,6 @@ export function SkyMain({ index, caseDetails, isLoading, error, onOpenCase }: Sk
   // Which of the three narrative beats is showing within tour step "1".
   // Deliberately not persisted: a reload mid-opening restarts the beats.
   const [introBeat, setIntroBeat] = useState(0);
-  // Skip the tour entirely if either query flag is set. Persist that
-  // decision so a hash change to #case/... and back doesn't bring the
-  // tour back. Honor the legacy 'overlay dismissed' flag from earlier
-  // builds so returning visitors don't get the tour again.
-  useEffect(() => {
-    if (tourStep === "done") return;
-    if (shouldSkipIntro() || overlayWasDismissed()) {
-      setTourStep("done");
-    }
-  }, [setTourStep, tourStep]);
   // Auto-fade timer is gone (tour replaces the single-sentence overlay).
   // Keyboard: Enter advances; Esc dismisses the whole tour.
   useEffect(() => {
@@ -659,7 +646,29 @@ export function SkyMain({ index, caseDetails, isLoading, error, onOpenCase }: Sk
   }
 
   return (
-    <div className="argus-sky-root relative h-screen w-screen overflow-hidden bg-workstation-bg text-workstation-text">
+    <main>
+      {!presenter ? (
+        <header className="flex flex-wrap items-center justify-between gap-3 border-b border-workstation-line bg-workstation-bg px-4 py-3 sm:px-8">
+          <div className="flex items-center gap-3">
+            <span className="font-mono text-sm font-semibold uppercase tracking-[0.28em] text-white">Argus</span>
+            <a className="argus-focus-visible text-sm text-workstation-muted hover:text-white" href={staticDemoUrl()}>About</a>
+          </div>
+          <div className="flex flex-wrap items-center gap-3 text-sm">
+            <button className="argus-focus-visible text-workstation-text hover:text-white" onClick={() => {
+              setIntroBeat(0);
+              setTourStep("1");
+            }} type="button">Start tour</button>
+            <button aria-pressed={classroom} className="argus-focus-visible border border-workstation-line px-2 py-1 text-white aria-pressed:border-workstation-accent" onClick={onToggleClassroom} type="button">Classroom Mode</button>
+            <button className="argus-focus-visible border border-workstation-line px-2 py-1 text-white" onClick={() => downloadJson("argus-followed-objects.json", followed.map((oid) => ({ oid, permalink: buildPermalink(oid) })))} type="button">
+              Export followed objects ({followed.length})
+            </button>
+          </div>
+        </header>
+      ) : null}
+      {!presenter && entries[0] ? (
+        <QueueLead classroom={classroom} detail={caseDetails[entries[0].oid]} entry={entries[0]} sample={Boolean(index?.sample_data)} />
+      ) : null}
+    <div className="argus-sky-root relative h-screen w-full overflow-hidden bg-workstation-bg text-workstation-text">
       {/*
         Aladin Lite v3 rewrites the container's position to `relative` during
         init, which kills `absolute inset-0`. Inline width/height percentages
@@ -722,7 +731,10 @@ export function SkyMain({ index, caseDetails, isLoading, error, onOpenCase }: Sk
 
       {!isLoading && !error && entries.length === 0 ? (
         <div className="absolute inset-0 flex items-center justify-center px-6 text-center">
-          <p className="text-sm text-workstation-muted" role="status">No case files are queued for review.</p>
+          <div>
+            {index?.pipeline_funnel && status !== "failed" ? <PipelineFunnel index={index} /> : null}
+            <p className="text-sm text-workstation-muted" role="status">No case files are queued for review.</p>
+          </div>
         </div>
       ) : null}
 
@@ -748,24 +760,14 @@ export function SkyMain({ index, caseDetails, isLoading, error, onOpenCase }: Sk
                 Retry
               </button>
             </div>
+            {index ? <PipelineFunnel index={index} /> : null}
             <CaseList entries={[...skyEntries.map((item) => item.entry), ...missingEntries]} onOpenCase={openCaseFromList} />
           </div>
         </div>
       ) : null}
 
       {!presenter ? (
-        <header className="pointer-events-none absolute inset-x-0 top-0 z-20 flex items-start justify-between px-4 py-4 sm:px-6 sm:py-5">
-          <div className="pointer-events-auto flex items-center gap-3">
-            <span className="font-mono text-sm font-semibold uppercase tracking-[0.28em] text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.8)]">
-              Argus
-            </span>
-            <a
-              className="argus-focus-visible rounded-sm px-2 py-1 font-mono text-xs uppercase tracking-[0.18em] text-workstation-muted hover:text-white"
-              href={staticDemoUrl()}
-            >
-              About
-            </a>
-          </div>
+        <div className="pointer-events-none absolute inset-x-0 top-0 z-20 flex justify-end px-4 py-4 sm:px-6 sm:py-5">
           <div className="pointer-events-auto">
             <button
               className="argus-focus-visible rounded-sm border border-workstation-line/60 bg-workstation-bg/65 px-3 py-1 font-mono text-xs uppercase tracking-[0.18em] text-workstation-muted backdrop-blur hover:border-workstation-accent/70 hover:text-white"
@@ -776,7 +778,7 @@ export function SkyMain({ index, caseDetails, isLoading, error, onOpenCase }: Sk
               What is Argus?
             </button>
           </div>
-        </header>
+        </div>
       ) : null}
 
       {!presenter && entries.length > 0 && status !== "failed" ? (
@@ -791,6 +793,7 @@ export function SkyMain({ index, caseDetails, isLoading, error, onOpenCase }: Sk
             Browse case files
           </button>
           <div className="pointer-events-auto mt-2 max-h-[60vh] overflow-auto border border-workstation-line bg-workstation-panel p-2" hidden={!caseListOpen} id="argus-case-list">
+            <PipelineFunnel index={index} />
             <CaseList entries={entries} onOpenCase={openCaseFromList} />
           </div>
         </div>
@@ -822,10 +825,10 @@ export function SkyMain({ index, caseDetails, isLoading, error, onOpenCase }: Sk
         </div>
       ) : null}
 
-      {tourActive && tourStep === "1" && status === "ready" ? (
+      {tourActive && tourStep === "1" ? (
         <motion.div
           animate={{ opacity: 1 }}
-          className="pointer-events-auto absolute inset-0 z-30 flex items-center justify-center bg-workstation-bg/65 px-6 text-center backdrop-blur-sm"
+          className="pointer-events-auto fixed inset-0 z-30 flex items-center justify-center bg-workstation-bg/65 px-6 text-center backdrop-blur-sm"
           exit={reduceMotion ? { opacity: 0 } : { opacity: 0, transition: { duration: 0.2 } }}
           initial={reduceMotion ? false : { opacity: 0 }}
           role="dialog"
@@ -880,7 +883,7 @@ export function SkyMain({ index, caseDetails, isLoading, error, onOpenCase }: Sk
         </motion.div>
       ) : null}
 
-      {tourActive && tourStep === "2" && status === "ready" ? (
+      {tourActive && tourStep === "2" ? (
         <motion.div
           animate={{ opacity: 1 }}
           className="pointer-events-auto absolute z-30 max-w-xs"
@@ -1033,5 +1036,6 @@ export function SkyMain({ index, caseDetails, isLoading, error, onOpenCase }: Sk
         </div>
       ) : null}
     </div>
+    </main>
   );
 }

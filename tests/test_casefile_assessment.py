@@ -120,6 +120,9 @@ def test_anomaly_assessment_scores_and_records_drivers():
     assert assessment.status == "available"
     assert assessment.score == 10
     assert assessment.label == "high"
+    assert assessment.input_summary["evidence_checks_available"] == 3
+    assert assessment.input_summary["evidence_checks_total"] == 3
+    assert assessment.input_summary["confidence_tier"] == "full"
     assert any("Gaussian bump" in reason for reason in assessment.drivers)
     assert any("Variability texture" in reason for reason in assessment.drivers)
     assert not any("Catalog-context status is not_requested" in reason for reason in assessment.drivers)
@@ -144,6 +147,51 @@ def test_anomaly_assessment_handles_sparse_data():
     assert assessment.score == 0
     assert assessment.label == "unknown"
     assert "below the minimum" in " ".join(assessment.drivers).lower()
+
+
+def test_long_two_band_record_with_no_computed_checks_is_low():
+    summary = _summary(n_detections=17)
+    summary.time_span_days = 2503
+    assessment = build_anomaly_assessment(
+        light_curve_summary=summary,
+        model_comparisons=[
+            _comparison("gaussian_bump", "insufficient_data", {}),
+            _comparison("variability_texture", "insufficient_data", {}),
+        ],
+        feature_summary=_feature_summary("insufficient_data"),
+    )
+    assert assessment.label == "low"
+    assert assessment.score <= 2
+    assert assessment.input_summary["evidence_checks_available"] == 0
+    assert assessment.input_summary["confidence_tier"] == "limited"
+    assert "caps the score at 2/10" in assessment.cautions[0]
+
+
+def test_two_available_checks_cap_score_and_apply_penalty_below_cap():
+    comparisons = [
+        _comparison("gaussian_bump", "fitted_baseline", {}),
+        _comparison("variability_texture", "failed", {}),
+    ]
+    summary = _summary()
+    assessment = build_anomaly_assessment(
+        light_curve_summary=summary,
+        model_comparisons=comparisons,
+        feature_summary={"status": "computed"},
+    )
+    assert assessment.score == 5
+    assert assessment.label == "medium"
+    assert assessment.input_summary["confidence_tier"] == "partial"
+    assert assessment.input_summary["evidence_checks_available"] == 2
+    assert "1-point penalty" in assessment.cautions[0]
+
+    summary.filters_observed = ["r"]
+    summary.per_filter = []
+    summary.n_detections = 3
+    summary.time_span_days = 30
+    assessment = build_anomaly_assessment(
+        light_curve_summary=summary, model_comparisons=comparisons, feature_summary={"status": "computed"},
+    )
+    assert assessment.score == 1
 
 
 def test_anomaly_assessment_handles_missing_optional_layers():

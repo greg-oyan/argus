@@ -198,12 +198,13 @@ footer { color: #627d98; font-size: 0.9rem; margin-top: 28px; text-align: center
 <h2>Evidence Triage Assessment</h2>
 <p class="caveat"><code>anomaly_assessment</code> is an evidence triage summary inside this case file. It summarizes available signals for review; it is not an object-identity claim.</p><dl class="facts">
 <dt>Status</dt><dd>available</dd>
-<dt>Score</dt><dd>3</dd>
-<dt>Label</dt><dd>medium</dd>
+<dt>Score</dt><dd>2</dd>
+<dt>Label</dt><dd>low</dd>
 </dl><h3>Drivers</h3><ul>
 <li>Coverage spans 2865 days, enough to inspect long-baseline behavior.</li>
 <li>Both g and r observations are present for cross-band review.</li>
 </ul><h3>Cautions</h3><ul>
+<li>Only 0 of 3 core evidence checks are available. Limited confidence caps the score at 2/10.</li>
 <li>Only 3 detections are available, so sparse sampling limits confidence.</li>
 <li>Feature summary status is insufficient_data.</li>
 <li>Gaussian bump comparator status is insufficient_data.</li>
@@ -215,9 +216,12 @@ footer { color: #627d98; font-size: 0.9rem; margin-top: 28px; text-align: center
 </ul><h3>Input Summary</h3><table class="kv"><tbody>
 <tr><th>bands_present</th><td>[&quot;g&quot;, &quot;r&quot;]</td></tr>
 <tr><th>brightest_to_median_delta_mag</th><td>{&quot;g&quot;: 0.077281499999998, &quot;r&quot;: 0.0}</td></tr>
+<tr><th>confidence_tier</th><td>limited</td></tr>
 <tr><th>cross_survey_context_status</th><td>not_requested</td></tr>
 <tr><th>data_sources</th><td>[&quot;parquet_detections&quot;, &quot;raw_lightcurve_json&quot;, &quot;tensor_manifest&quot;]</td></tr>
 <tr><th>dual_band_median_difference_mag</th><td>0.248438</td></tr>
+<tr><th>evidence_checks_available</th><td>0</td></tr>
+<tr><th>evidence_checks_total</th><td>3</td></tr>
 <tr><th>feature_summary_status</th><td>insufficient_data</td></tr>
 <tr><th>gaussian_status</th><td>insufficient_data</td></tr>
 <tr><th>max_brightest_to_median_delta_mag</th><td>0.0772815</td></tr>

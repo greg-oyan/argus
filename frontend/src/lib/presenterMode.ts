@@ -7,7 +7,3 @@ export function hasQueryFlag(name: string): boolean {
 export function isPresenterMode(): boolean {
   return hasQueryFlag("presenter");
 }
-
-export function shouldSkipIntro(): boolean {
-  return isPresenterMode() || hasQueryFlag("nointro");
-}

@@ -142,9 +142,12 @@ Any external labels shown here are metadata only, not Argus conclusions.
 
 - **bands_present:** ["g", "r"]
 - **brightest_to_median_delta_mag:** {"r": 0.17279850000000252}
+- **confidence_tier:** full
 - **cross_survey_context_status:** not_requested
 - **data_sources:** ["parquet_detections", "raw_lightcurve_json", "tensor_manifest"]
 - **dual_band_median_difference_mag:** Not available.
+- **evidence_checks_available:** 3
+- **evidence_checks_total:** 3
 - **feature_summary_status:** computed
 - **gaussian_status:** fitted_baseline
 - **max_brightest_to_median_delta_mag:** 0.172799

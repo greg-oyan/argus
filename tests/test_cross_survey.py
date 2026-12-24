@@ -3,12 +3,20 @@ from __future__ import annotations
 
 import json
 import math
+from datetime import timedelta
+from io import BytesIO
 from pathlib import Path
+from urllib.parse import parse_qs
 
 import pytest
 
 from argus.context import cross_survey as cs
 from scripts import build_casefile as cli_mod
+
+
+@pytest.fixture(autouse=True)
+def isolate_catalog_cache(monkeypatch, tmp_path):
+    monkeypatch.setattr(cs, "_CATALOG_CACHE_DIR", tmp_path)
 
 
 def test_not_requested_cross_survey_context():
@@ -196,3 +204,58 @@ def test_cross_survey_output_avoids_forbidden_physical_claims(monkeypatch):
         text = json.dumps(context, default=lambda obj: obj.__dict__).lower()
         for phrase in forbidden:
             assert phrase not in text, f"cross_survey_context overclaims: {phrase!r}"
+
+
+def test_catalog_cache_hit_expiry_and_radius_key(monkeypatch, tmp_path):
+    queries = []
+    monkeypatch.setattr(cs, "_query_simbad", lambda *args: queries.append(args) or [])
+    coords = {"ra": 10.0000001, "dec": 20}
+    uncached = cs.build_cross_survey_context(coords, include=True, cache_dir=tmp_path)
+    cached = cs.build_cross_survey_context(
+        {"ra": 10.0000002, "dec": 20}, include=True, cache_dir=tmp_path,
+    )
+    assert [context.status for context in (uncached, cached)] == ["no_match", "no_match"]
+    assert [context.sources[0]["cached"] for context in (uncached, cached)] == [False, True]
+    assert cached.coordinates["ra"] == 10.0000002
+    assert len(queries) == 1
+    assert cs.CatalogCache(tmp_path, ttl=timedelta(0)).get(10, 20, 5) is None
+    cs.build_cross_survey_context(coords, include=True, radius_arcsec=8, cache_dir=tmp_path)
+    assert len(queries) == 2
+
+
+def test_explicit_catalog_opt_in_uses_tap_when_astroquery_missing(monkeypatch):
+    def missing():
+        raise ImportError("No module named astroquery")
+
+    monkeypatch.setattr(cs, "_import_simbad_tools", missing)
+    calls = []
+
+    def tap_response(request, *, timeout):
+        calls.append((request.full_url, parse_qs(request.data.decode()), timeout))
+        return BytesIO(b"main_id,otype,separation_arcsec\nMock catalog entry,External label,0.42\n")
+
+    monkeypatch.setattr(cs, "urlopen", tap_response)
+    coords = {"ra": 10.0, "dec": 20.0}
+    assert cs.build_cross_survey_context(coords).status == "not_requested"
+    assert calls == []
+    context = cs.build_cross_survey_context(coords, include=True, timeout_seconds=4)
+    url, params, timeout = calls[0]
+    assert url.endswith("/simbad/sim-tap/sync")
+    assert params["FORMAT"] == ["csv"]
+    assert "ORDER BY separation_arcsec" in params["QUERY"][0]
+    assert timeout == 4
+    assert context.status == "queried"
+    assert context.sources[0]["nearest_match"]["separation_arcsec"] == pytest.approx(0.42)
+    assert cs.build_cross_survey_context(coords, include=True).sources[0]["cached"] is True
+    assert len(calls) == 1
+
+
+def test_bad_tap_payload_is_not_cached(monkeypatch, tmp_path):
+    def missing(*args):
+        raise ImportError("astroquery")
+
+    monkeypatch.setattr(cs, "_query_simbad", missing)
+    monkeypatch.setattr(cs, "urlopen", lambda *args, **kwargs: BytesIO(b"<error/>"))
+    context = cs.build_cross_survey_context({"ra": 10, "dec": 20}, include=True, cache_dir=tmp_path)
+    assert context.status == "query_failed"
+    assert not list(tmp_path.iterdir())

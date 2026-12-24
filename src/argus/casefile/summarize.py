@@ -28,6 +28,8 @@ def _opt_float(x) -> Optional[float]:
 def summarize_light_curve(
     detections: pd.DataFrame,
     non_detections: pd.DataFrame,
+    *,
+    bands: dict[int, str] = _FID_NAME,
 ) -> LightCurveSummary:
     """Structured summary of the photometric record from local files."""
     n_det = int(len(detections)) if detections is not None else 0
@@ -35,9 +37,9 @@ def summarize_light_curve(
 
     filters_observed: set[str] = set()
     if n_det and "fid" in detections.columns:
-        filters_observed |= {_FID_NAME[int(f)] for f in detections["fid"].dropna().unique() if int(f) in _FID_NAME}
+        filters_observed |= {bands[int(f)] for f in detections["fid"].dropna().unique() if int(f) in bands}
     if n_nondet and "fid" in non_detections.columns:
-        filters_observed |= {_FID_NAME[int(f)] for f in non_detections["fid"].dropna().unique() if int(f) in _FID_NAME}
+        filters_observed |= {bands[int(f)] for f in non_detections["fid"].dropna().unique() if int(f) in bands}
 
     all_mjd: list[float] = []
     if n_det and "mjd" in detections.columns:
@@ -58,7 +60,7 @@ def summarize_light_curve(
             longest_gap = float(max(b - a for a, b in zip(sorted_mjd, sorted_mjd[1:])))
 
     per_filter: list[FilterStats] = []
-    for fid, fname in _FID_NAME.items():
+    for fid, fname in bands.items():
         d_f = detections[detections["fid"] == fid] if n_det and "fid" in detections.columns else pd.DataFrame()
         nd_f = (non_detections[non_detections["fid"] == fid]
                 if n_nondet and "fid" in non_detections.columns else pd.DataFrame())
@@ -97,11 +99,15 @@ def summarize_light_curve(
 def evidence_notes(
     summary: LightCurveSummary,
     classification: Optional[dict],
+    *,
+    survey: str | None = None,
 ) -> list[str]:
     """Plain-English facts read directly off the data. No inference, no narrative."""
     notes: list[str] = []
+    quality = "rb-filtered " if survey in (None, "ztf") else ""
+    observatory = {None: "ZTF", "ztf": "ZTF", "lsst": "Rubin/LSST"}.get(survey, survey)
     notes.append(
-        f"Object has {summary.n_detections} rb-filtered detection(s) "
+        f"Object has {summary.n_detections} {quality}detection(s) "
         f"and {summary.n_non_detections} non-detection(s) on file."
     )
     if summary.filters_observed:
@@ -128,7 +134,7 @@ def evidence_notes(
         elif f.n_detections == 0 and f.n_non_detections > 0:
             notes.append(
                 f"In {f.filter}-band: 0 detections and {f.n_non_detections} non-detection(s). "
-                f"Source was below detection threshold whenever ZTF looked in {f.filter}."
+                f"Source was below detection threshold whenever {observatory} looked in {f.filter}."
             )
     if classification and classification.get("class"):
         clf = classification.get("classifier") or "unknown classifier"
@@ -159,6 +165,9 @@ _PLACEHOLDER_CANDIDATES: tuple[tuple[str, str], ...] = (
 def candidate_explanations(
     summary: LightCurveSummary,
     classification: Optional[dict],
+    *,
+    broker: str | None = None,
+    normalized: bool = False,
 ) -> list[CandidateExplanation]:
     """Phase 2B emits only `external_label` and `placeholder_unfitted` candidates.
 
@@ -168,18 +177,19 @@ def candidate_explanations(
     """
     out: list[CandidateExplanation] = []
     if classification and classification.get("class"):
+        source = broker or classification.get("source") or ("External" if normalized else "ALeRCE")
         out.append(CandidateExplanation(
             name=str(classification["class"]),
             status="external_label",
             rationale=(
-                f"ALeRCE's {classification.get('classifier', 'unknown')} classifier "
+                f"{source}'s {classification.get('classifier', 'unknown')} classifier "
                 "assigned this label."
             ),
             mismatch_notes=(
                 "External labels are inherited, not verified. Argus has not yet "
                 "checked the data against this hypothesis."
             ),
-            source="ALeRCE classifier metadata",
+            source=f"{source} classifier metadata",
         ))
     for name, rationale in _PLACEHOLDER_CANDIDATES:
         out.append(CandidateExplanation(
@@ -199,6 +209,8 @@ def uncertainty_notes(
     summary: LightCurveSummary,
     classification: Optional[dict],
     available_sources: list[str],
+    *,
+    normalized: bool = False,
 ) -> list[str]:
     notes: list[str] = []
     notes.append(
@@ -207,19 +219,24 @@ def uncertainty_notes(
         "lookup is explicitly enabled."
     )
     notes.append("No spectroscopic information is on file.")
-    notes.append("No forced-photometry follow-up has been requested.")
+    if normalized:
+        notes.append("Forced photometry is not used by the current comparisons.")
+    else:
+        notes.append("No forced-photometry follow-up has been requested.")
     notes.append(
         "Candidate explanations above are placeholders, not fits, so mismatch "
         "magnitudes and goodness-of-fit values are not yet available."
     )
-    if "tensor_manifest" not in available_sources:
+    if not normalized and "tensor_manifest" not in available_sources:
         notes.append(
             "No tensor manifest was found locally for this date; per-object "
             "preprocessing statistics were not joined into this case file."
         )
     if not (classification and classification.get("class")):
         notes.append("No external classification label is present in local data.")
-    if summary.n_detections == 0:
+    if summary.n_detections == 0 and normalized:
+        notes.append("No usable detections are in the normalized light curve.")
+    elif summary.n_detections == 0:
         notes.append(
             "There are zero rb-filtered detections within the local Parquet. "
             "All photometric statements above derive from non-detection upper "
@@ -232,13 +249,14 @@ def recommended_next_checks(
     summary: LightCurveSummary,
     classification: Optional[dict],
     coordinates: Optional[dict],
+    *,
+    survey: str | None = None,
 ) -> list[str]:
     checks: list[str] = []
     if coordinates and "ra" in coordinates and "dec" in coordinates:
         checks.append(
             f"Run the optional cross-survey context check at RA={coordinates['ra']:.5f}, "
-            f"Dec={coordinates['dec']:.5f} if network access and optional "
-            "dependencies are available."
+            f"Dec={coordinates['dec']:.5f} if network access is available."
         )
         checks.append(
             "Inspect archival image cutouts at this position and record any "
@@ -247,8 +265,9 @@ def recommended_next_checks(
     else:
         checks.append("Recover sky coordinates before running optional catalog-context checks.")
     if summary.most_recent_detection_mjd is not None:
+        observatory = {None: "ZTF", "ztf": "ZTF", "lsst": "Rubin/LSST"}.get(survey, survey)
         checks.append(
-            f"Pull ZTF forced photometry in a plus/minus 90-day window around the most "
+            f"Inspect {observatory} forced photometry in a plus/minus 90-day window around the most "
             f"recent detection (MJD {summary.most_recent_detection_mjd:.2f})."
         )
     checks.append(
