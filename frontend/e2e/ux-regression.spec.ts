@@ -5,7 +5,7 @@ const QUEUE = "#queue";
 const CASE_ID = "ZTF18abujsbq";
 const CASE = `#case/${CASE_ID}`;
 const ADJACENT_CASE = "#case/ZTF18abbdazk";
-const SAMPLE_HEADING = "The strangest thing in the sky last night";
+const SAMPLE_HEADING = "A strange object worth a second look";
 
 test.beforeEach(async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });

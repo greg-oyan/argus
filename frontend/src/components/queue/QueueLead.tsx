@@ -1,5 +1,6 @@
 import { useId } from "react";
-import { buildPermalink } from "../../lib/caseExports";
+import { buildPermalink, caseVersionDate } from "../../lib/caseExports";
+import { leadHeadline } from "../../lib/queueLead";
 import type { CaseFileDetail, CasefileIndexEntry } from "../../types/casefile";
 
 export function QueueLead({
@@ -11,6 +12,11 @@ export function QueueLead({
   classroom: boolean;
 }) {
   const heading = useId();
+  const headline = leadHeadline({
+    sample,
+    caseDate: entry.source_date || caseVersionDate(detail ?? entry) || caseVersionDate(entry),
+    now: new Date(),
+  });
   const range = detail?.anomaly_assessment?.input_summary?.max_observed_mag_range
     ?? entry.anomaly_assessment?.input_summary?.max_observed_mag_range
     ?? (entry.anomaly_assessment?.drivers ?? [])
@@ -53,7 +59,7 @@ export function QueueLead({
           {sample ? "Sample case" : "Top of the review queue"} · {entry.oid}
         </p>
         <h1 id={heading} className="mt-3 max-w-3xl text-3xl font-semibold leading-tight text-white sm:text-5xl">
-          The strangest thing in the sky last night
+          {headline}
         </h1>
         <div className="mt-4 max-w-2xl space-y-2 text-base leading-relaxed text-workstation-text sm:text-lg" data-testid="queue-lead-summary">
           <p>{observation}</p>
