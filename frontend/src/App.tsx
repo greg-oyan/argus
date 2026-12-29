@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useEffect, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useId, useRef, useState } from "react";
 import { ErrorBoundary, RouteErrorFallback } from "./components/ErrorBoundary";
 import { CaseLoadingState } from "./components/case/CaseLoadingState";
 import { CommandPalette, type PaletteAction } from "./components/CommandPalette";
@@ -61,8 +61,12 @@ export default function App() {
   const [classroom, setClassroom] = useState(inClassroomMode);
   const [followed, setFollowed] = useState(readFollowed);
   const [overlay, setOverlay] = useState<"palette" | "shortcuts" | null>(null);
+  const [toolsMenuOpen, setToolsMenuOpen] = useState(false);
   const [refresh, setRefresh] = useState(0);
   const [announcement, setAnnouncement] = useState("");
+  const toolsMenuId = useId();
+  const toolsMenuButtonRef = useRef<HTMLButtonElement>(null);
+  const toolsMenuRef = useRef<HTMLDivElement>(null);
   const { theme, toggleTheme } = useTheme();
   const selectedOid = useInvestigationStore((state) => state.selectedOid);
   const setSelectedOid = useInvestigationStore((state) => state.setSelectedOid);
@@ -71,6 +75,7 @@ export default function App() {
     const handleHashChange = () => {
       setRoute(readRoute());
       setClassroom(inClassroomMode());
+      setToolsMenuOpen(false);
     };
     window.addEventListener("hashchange", handleHashChange);
     window.addEventListener("popstate", handleHashChange);
@@ -197,6 +202,11 @@ export default function App() {
       } else if (!overlay && !event.repeat && !event.ctrlKey && !event.metaKey && !event.altKey && event.key === "?" && !isEditable(event.target)) {
         event.preventDefault();
         setOverlay("shortcuts");
+      } else if (!overlay && toolsMenuOpen && !event.repeat && event.key === "Escape" && !isEditable(event.target)) {
+        event.preventDefault();
+        event.stopPropagation();
+        setToolsMenuOpen(false);
+        toolsMenuButtonRef.current?.focus();
       } else if (!overlay && route.mode === "case" && event.key === "Escape" && !isEditable(event.target)) {
         event.preventDefault();
         navigateToQueue();
@@ -204,7 +214,23 @@ export default function App() {
     };
     window.addEventListener("keydown", handleShortcut, true);
     return () => window.removeEventListener("keydown", handleShortcut, true);
-  }, [overlay, route.mode]);
+  }, [overlay, route.mode, toolsMenuOpen]);
+
+  useEffect(() => {
+    if (!toolsMenuOpen) return;
+    const handlePointerDown = (event: PointerEvent) => {
+      const target = event.target;
+      if (!(target instanceof Node)) return;
+      if (toolsMenuRef.current?.contains(target)) return;
+      if (target instanceof Element && target.closest('[role="dialog"], dialog[open]')) return;
+      if (toolsMenuRef.current?.contains(document.activeElement)) {
+        toolsMenuButtonRef.current?.focus({ preventScroll: true });
+      }
+      setToolsMenuOpen(false);
+    };
+    document.addEventListener("pointerdown", handlePointerDown);
+    return () => document.removeEventListener("pointerdown", handlePointerDown);
+  }, [toolsMenuOpen]);
 
   const navigateRelative = useCallback(
     (delta: number) => {
@@ -245,14 +271,60 @@ export default function App() {
 
   const button = "argus-focus-visible min-h-11 border border-workstation-line px-2 text-sm text-white hover:border-workstation-accent";
   const headerTools = (
-    <div aria-label="Workstation tools" className="flex items-center gap-2" role="group">
-      <button aria-haspopup="dialog" aria-keyshortcuts="Control+K Meta+K" className={button} onClick={() => setOverlay("palette")} type="button">
-        Search <kbd className="ml-1 text-xs text-workstation-muted">Ctrl+K</kbd>
+    <div aria-label="Workstation tools" className="argus-workstation-tools flex items-center gap-2" ref={toolsMenuRef} role="group">
+      <button
+        aria-haspopup="dialog"
+        aria-keyshortcuts="Control+K Meta+K"
+        aria-label="Search"
+        className="argus-focus-visible flex min-h-11 min-w-11 items-center justify-center text-workstation-muted hover:text-workstation-text argus-header-search"
+        onClick={() => setOverlay("palette")}
+        title="Search (Ctrl/Cmd+K)"
+        type="button"
+      >
+        <svg aria-hidden="true" className="h-5 w-5" fill="none" focusable="false" stroke="currentColor" strokeWidth="1.8" viewBox="0 0 24 24">
+          <circle cx="10.8" cy="10.8" r="6.5" />
+          <path d="m16 16 4 4" />
+        </svg>
       </button>
-      <button aria-haspopup="dialog" aria-keyshortcuts="Shift+/" aria-label="Keyboard shortcuts" className={button + " min-w-11"} onClick={() => setOverlay("shortcuts")} type="button">?</button>
-      <button aria-pressed={theme === "light"} className={button + " aria-pressed:border-workstation-accent aria-pressed:bg-workstation-accent/15"} onClick={switchTheme} type="button">
-        Light theme
+      <button
+        aria-controls={toolsMenuId}
+        aria-expanded={toolsMenuOpen}
+        aria-label="Workstation menu"
+        className={button + " min-w-11"}
+        onClick={() => setToolsMenuOpen((open) => !open)}
+        ref={toolsMenuButtonRef}
+        title="Workstation menu"
+        type="button"
+      >
+        <svg aria-hidden="true" className="h-5 w-5" fill="none" focusable="false" stroke="currentColor" strokeWidth="1.8" viewBox="0 0 24 24">
+          <path d="M4 6h16M4 12h16M4 18h16" />
+        </svg>
       </button>
+      {toolsMenuOpen ? (
+        <div
+          aria-label="Workstation menu actions"
+          className="absolute right-0 top-full z-30 mt-2 flex min-w-48 flex-col gap-1 border border-workstation-line bg-workstation-panel p-2 shadow-lg"
+          id={toolsMenuId}
+          role="group"
+        >
+          <button
+            aria-haspopup="dialog"
+            aria-keyshortcuts="Control+K Meta+K"
+            aria-label="Search"
+            className={button + " argus-header-mobile-search w-full text-left"}
+            onClick={() => setOverlay("palette")}
+            type="button"
+          >
+            Search
+          </button>
+          <button aria-haspopup="dialog" aria-keyshortcuts="Shift+/" aria-label="Keyboard shortcuts" className={button + " w-full text-left"} onClick={() => setOverlay("shortcuts")} type="button">
+            Keyboard shortcuts
+          </button>
+          <button aria-pressed={theme === "light"} className={button + " aria-pressed:border-workstation-accent aria-pressed:bg-workstation-accent/15 w-full text-left"} onClick={switchTheme} type="button">
+            Light theme
+          </button>
+        </div>
+      ) : null}
     </div>
   );
   const run = (action: () => void) => () => { setOverlay(null); action(); };

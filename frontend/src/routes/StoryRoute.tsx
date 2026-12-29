@@ -109,7 +109,7 @@ function StoryNav({
         >
           ← Back to sky
         </button>
-        <span className="hidden font-mono text-[0.62rem] uppercase tracking-[0.18em] text-workstation-muted sm:inline">
+        <span className="argus-keyboard-hint hidden font-mono text-[0.62rem] uppercase tracking-[0.18em] text-workstation-muted sm:inline">
           Esc
         </span>
         <button aria-pressed={classroom} className="argus-focus-visible border border-workstation-line px-2 py-2 text-sm text-white aria-pressed:border-workstation-accent" onClick={onToggleClassroom} type="button">Classroom Mode</button>
