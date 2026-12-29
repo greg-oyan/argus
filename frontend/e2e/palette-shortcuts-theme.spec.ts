@@ -23,7 +23,9 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 
 
     test("uses the palette and shortcuts entirely from the keyboard without leaving the case on Escape", async ({ page }) => {
       await page.goto(QUEUE);
-      await expect(page.getByRole("button", { name: "Search Ctrl+K" })).toBeVisible();
+      const header = page.getByRole("banner");
+      await expect(header.getByRole("button", { name: "Workstation menu" })).toBeVisible();
+      await expect(header.getByRole("button", { name: "Search", exact: true })).toBeVisible();
       await page.keyboard.press("Control+k");
       const dialog = page.getByRole("dialog", { name: "Command palette" });
       const search = dialog.getByRole("combobox");
@@ -68,13 +70,16 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 
     test("opens both dialogs from header controls and restores focus on dismissal", async ({ page }) => {
       await page.goto(CASE);
       await expect(page.getByTestId("light-curve-panel")).toBeVisible();
-      const searchButton = page.getByRole("button", { name: "Search Ctrl+K" });
+      const header = page.getByRole("banner");
+      const menu = header.getByRole("button", { name: "Workstation menu" });
+      const searchButton = header.getByRole("button", { name: "Search", exact: true });
       await searchButton.click();
       const search = page.getByRole("combobox", { name: "Search objects and commands" });
       await expect(search).toBeFocused();
       await page.keyboard.press("Escape");
       await expect(searchButton).toBeFocused();
-      const shortcuts = page.getByRole("button", { name: "Keyboard shortcuts" });
+      await menu.click();
+      const shortcuts = header.getByRole("button", { name: "Keyboard shortcuts" });
       await shortcuts.click();
       const sheet = page.getByRole("dialog", { name: "Keyboard shortcuts" });
       await expect(sheet).toBeVisible();
@@ -91,7 +96,8 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 
 
     test("dismisses the command palette only on a genuine backdrop click", async ({ page }) => {
       await page.goto(QUEUE);
-      const searchButton = page.getByRole("button", { name: "Search Ctrl+K" });
+      const header = page.getByRole("banner");
+      const searchButton = header.getByRole("button", { name: "Search", exact: true });
       await searchButton.click();
       const dialog = page.getByRole("dialog", { name: "Command palette" });
       const bounds = (await dialog.boundingBox())!;
@@ -130,6 +136,8 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 
       await page.goto(QUEUE);
       await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
       const html = page.locator("html");
+      const menu = page.getByRole("button", { name: "Workstation menu" });
+      await menu.click();
       const theme = page.getByRole("button", { name: "Light theme" });
       await expect(html).toHaveAttribute("data-theme", "dark");
       await expectNoBlockingAxe(page);
@@ -146,6 +154,7 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 
       await expect(page.getByTestId("light-curve-panel")).toBeVisible();
       await expect(html).toHaveAttribute("data-theme", "light");
       await expectNoBlockingAxe(page);
+      await menu.click();
       await theme.press("Enter");
       await expect(html).toHaveAttribute("data-theme", "dark");
       await expectNoBlockingAxe(page);

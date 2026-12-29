@@ -25,7 +25,11 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 
       await expect(lead.getByRole("heading", { name: SAMPLE_HEADING })).toBeVisible();
       await expect(lead.getByText(/Sample case · ZTF18abujsbq/i)).toBeVisible();
 
-      const classroom = page.getByRole("button", { name: "Classroom Mode" });
+      const menu = page.getByRole("button", { name: "Workstation menu" });
+      if (viewport.width < 768) await menu.click();
+      const classroom = viewport.width < 768
+        ? page.getByRole("group", { name: "Workstation menu actions" }).getByRole("button", { name: "Classroom Mode", exact: true })
+        : page.getByRole("button", { name: "Classroom Mode", exact: true });
       await expect(classroom).toHaveAttribute("aria-pressed", "false");
       await classroom.click();
       await expect(classroom).toHaveAttribute("aria-pressed", "true");
@@ -33,6 +37,7 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 
       await classroom.click();
       await expect(classroom).toHaveAttribute("aria-pressed", "false");
       await expect(lead.getByTestId("queue-lead-summary")).not.toContainText("write your own explanation");
+      if (viewport.width < 768) await menu.click();
 
       await page.getByRole("button", { name: "Browse case files" }).click();
       const caseButton = page.getByRole("button", { name: new RegExp(CASE_ID) });
@@ -54,11 +59,17 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 
       await expect(exports.getByRole("button", { name: "Follow", exact: true })).toBeEnabled();
       await expect(exports.getByRole("button", { name: "Copy Permalink", exact: true })).toBeEnabled();
 
-      const previous = story.getByRole("button", { name: "Previous flagged object" });
-      const next = story.getByRole("button", { name: "Next flagged object" });
+      const menu = page.getByRole("button", { name: "Workstation menu" });
+      const caseNavigation = viewport.width < 768
+        ? page.getByRole("banner").getByRole("group", { name: "Workstation menu actions" })
+        : story;
+      if (viewport.width < 768) await menu.click();
+      const previous = caseNavigation.getByRole("button", { name: "Previous flagged object" });
+      const next = caseNavigation.getByRole("button", { name: "Next flagged object" });
       await expect(previous).toBeDisabled();
       await next.click();
       await expect(page).toHaveURL(`${WORKSTATION}${ADJACENT_CASE}`);
+      if (viewport.width < 768) await menu.click();
       await previous.click();
       await expect(page).toHaveURL(`${WORKSTATION}${CASE}`);
       await expect(heading).toBeVisible();
