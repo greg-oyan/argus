@@ -15,12 +15,12 @@ export default defineConfig({
   projects: [
     {
       name: "chromium",
-      testIgnore: "**/case-blank-fix.spec.ts",
+      testIgnore: ["**/case-blank-fix.spec.ts", "**/chrome-*.spec.ts"],
       use: { ...devices["Desktop Chrome"] },
     },
     {
       name: "chrome",
-      testMatch: "**/case-blank-fix.spec.ts",
+      testMatch: ["**/case-blank-fix.spec.ts", "**/chrome-*.spec.ts"],
       use: { ...devices["Desktop Chrome"], channel: "chrome" },
     },
   ],

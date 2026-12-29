@@ -31,7 +31,7 @@ test.beforeEach(async ({ page }) => {
 
 test("first visit leads with one case, and the tour opens only on request", async ({ page }) => {
   await page.goto(`${WORKSTATION}#queue`);
-  const heading = page.getByRole("heading", { name: "The strangest thing in the sky last night", exact: true });
+  const heading = page.getByRole("heading", { name: "A strange object worth a second look", exact: true });
   await expect(heading).toBeInViewport();
   const lead = page.getByRole("region", { name: await heading.innerText() });
   const summary = lead.getByTestId("queue-lead-summary").locator("p");
