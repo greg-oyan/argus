@@ -51,7 +51,13 @@ for (const viewport of [
         });
       }
 
-      await page.getByRole("button", { name: /Back to sky/ }).click();
+      if (viewport.width < 768) {
+        await page.getByRole("button", { name: "Workstation menu" }).click();
+      }
+      const backToQueue = viewport.width < 768
+        ? page.getByRole("group", { name: "Workstation menu actions" }).getByRole("button", { name: /Back to sky/ })
+        : page.getByRole("button", { name: /Back to sky/ });
+      await backToQueue.click();
       await expect(page).toHaveURL(/#queue$/);
       const stream = page.getByRole("region", { name: "Review stream" });
       await expect(stream.getByRole("heading", { name: FIRST, exact: true })).toBeVisible();

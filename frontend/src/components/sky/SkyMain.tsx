@@ -28,7 +28,7 @@ interface SkyMainProps {
   classroom: boolean;
   followed: string[];
   onToggleClassroom: () => void;
-  headerTools: ReactNode;
+  headerTools: (mobileActions: ReactNode) => ReactNode;
   onRetry: () => void;
 }
 
@@ -666,12 +666,12 @@ export function SkyMain({ index, caseDetails, isLoading, error, onOpenCase, clas
         </a>
       ) : null}
       {!presenter ? (
-        <header className="flex flex-wrap items-center justify-between gap-3 border-b border-workstation-line bg-workstation-bg px-4 py-3 sm:px-8">
-          <div className="flex items-center gap-3">
-            <span className="font-mono text-sm font-semibold uppercase tracking-[0.28em] text-white">Argus</span>
+        <header className="argus-main-header flex flex-wrap items-center justify-between gap-3 border-b border-workstation-line bg-workstation-bg px-4 py-3 sm:px-8">
+          <div className="flex min-h-11 items-center gap-3">
+            <span className="argus-header-wordmark inline-flex min-h-11 items-center font-mono text-sm font-semibold uppercase tracking-[0.28em] text-white">Argus</span>
             <a className="argus-focus-visible text-sm text-workstation-muted hover:text-white" href={staticDemoUrl()}>About</a>
           </div>
-          <div className="flex flex-wrap items-center gap-3 text-sm">
+          <div className="argus-header-primary-actions flex flex-wrap items-center gap-3 text-sm">
             <button className="argus-focus-visible min-h-[44px] text-workstation-text hover:text-white" onClick={() => {
               setIntroBeat(0);
               setTourStep("1");
@@ -681,7 +681,18 @@ export function SkyMain({ index, caseDetails, isLoading, error, onOpenCase, clas
               Export followed objects ({followed.length})
             </button>
           </div>
-          {headerTools}
+          {headerTools(
+            <div className="argus-header-mobile-menu-items">
+              <button className="argus-focus-visible argus-header-menu-action" onClick={() => {
+                setIntroBeat(0);
+                setTourStep("1");
+              }} type="button">Start tour</button>
+              <button aria-pressed={classroom} className="argus-focus-visible argus-header-menu-action aria-pressed:border-workstation-accent" onClick={onToggleClassroom} type="button">Classroom Mode</button>
+              <button className="argus-focus-visible argus-header-menu-action" onClick={() => downloadJson("argus-followed-objects.json", followed.map((oid) => ({ oid, permalink: buildPermalink(oid) })))} type="button">
+                Export followed objects ({followed.length})
+              </button>
+            </div>,
+          )}
         </header>
       ) : null}
       <main id="queue-content" ref={mainRef} tabIndex={-1}>

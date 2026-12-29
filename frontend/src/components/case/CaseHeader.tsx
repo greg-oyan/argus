@@ -118,7 +118,7 @@ export function CaseHeader({ entry, detail, onBackToQueue }: CaseHeaderProps) {
             >
               Queue Mode
             </button>
-            <span className="font-mono text-[0.62rem] uppercase tracking-[0.16em] text-workstation-muted">
+            <span className="argus-keyboard-hint font-mono text-[0.62rem] uppercase tracking-[0.16em] text-workstation-muted">
               Esc
             </span>
           </div>

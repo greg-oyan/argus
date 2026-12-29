@@ -254,3 +254,49 @@ a {
   outline: 2px solid rgb(var(--argus-accent));
   outline-offset: 2px;
 }
+
+.argus-workstation-tools {
+  position: relative;
+}
+
+.argus-header-mobile-menu-items {
+  display: none;
+}
+
+.argus-header-menu-action {
+  @apply min-h-11 w-full border border-workstation-line px-2 text-left text-sm text-white hover:border-workstation-accent;
+}
+
+.argus-story-mobile-brand {
+  display: none;
+}
+
+@media (max-width: 767px), (hover: none), (pointer: coarse) {
+  .argus-main-header,
+  .argus-story-nav {
+    flex-wrap: nowrap;
+    gap: 0.5rem;
+    padding-bottom: 0.5rem;
+    padding-top: 0.5rem;
+  }
+
+  .argus-header-primary-actions,
+  .argus-story-nav-actions,
+  .argus-story-nav-case-controls {
+    display: none;
+  }
+
+  .argus-story-mobile-brand {
+    display: flex;
+  }
+
+  .argus-header-mobile-menu-items {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+  }
+
+  .argus-keyboard-hint {
+    display: none;
+  }
+}
