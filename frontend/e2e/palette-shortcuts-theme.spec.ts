@@ -25,9 +25,7 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 
       await page.goto(QUEUE);
       const header = page.getByRole("banner");
       await expect(header.getByRole("button", { name: "Workstation menu" })).toBeVisible();
-      if (viewport.width >= 768) {
-        await expect(header.getByRole("button", { name: "Search", exact: true })).toBeVisible();
-      }
+      await expect(header.getByRole("button", { name: "Search", exact: true })).toBeVisible();
       await page.keyboard.press("Control+k");
       const dialog = page.getByRole("dialog", { name: "Command palette" });
       const search = dialog.getByRole("combobox");
@@ -74,14 +72,13 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 
       await expect(page.getByTestId("light-curve-panel")).toBeVisible();
       const header = page.getByRole("banner");
       const menu = header.getByRole("button", { name: "Workstation menu" });
-      if (viewport.width < 768) await menu.click();
       const searchButton = header.getByRole("button", { name: "Search", exact: true });
       await searchButton.click();
       const search = page.getByRole("combobox", { name: "Search objects and commands" });
       await expect(search).toBeFocused();
       await page.keyboard.press("Escape");
       await expect(searchButton).toBeFocused();
-      if (viewport.width >= 768) await menu.click();
+      await menu.click();
       const shortcuts = header.getByRole("button", { name: "Keyboard shortcuts" });
       await shortcuts.click();
       const sheet = page.getByRole("dialog", { name: "Keyboard shortcuts" });
@@ -100,7 +97,6 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 
     test("dismisses the command palette only on a genuine backdrop click", async ({ page }) => {
       await page.goto(QUEUE);
       const header = page.getByRole("banner");
-      if (viewport.width < 768) await header.getByRole("button", { name: "Workstation menu" }).click();
       const searchButton = header.getByRole("button", { name: "Search", exact: true });
       await searchButton.click();
       const dialog = page.getByRole("dialog", { name: "Command palette" });

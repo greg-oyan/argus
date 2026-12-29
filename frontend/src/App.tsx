@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useEffect, useId, useRef, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { ErrorBoundary, RouteErrorFallback } from "./components/ErrorBoundary";
 import { CaseLoadingState } from "./components/case/CaseLoadingState";
 import { CommandPalette, type PaletteAction } from "./components/CommandPalette";
@@ -271,7 +271,7 @@ export default function App() {
   }
 
   const button = "argus-focus-visible min-h-11 border border-workstation-line px-2 text-sm text-white hover:border-workstation-accent";
-  const headerTools = (
+  const headerTools = (mobileActions: ReactNode) => (
     <div aria-label="Workstation tools" className="argus-workstation-tools flex items-center gap-2" ref={toolsMenuRef} role="group">
       <button
         aria-haspopup="dialog"
@@ -318,16 +318,7 @@ export default function App() {
           id={toolsMenuId}
           role="group"
         >
-          <button
-            aria-haspopup="dialog"
-            aria-keyshortcuts="Control+K Meta+K"
-            aria-label="Search"
-            className={button + " argus-header-mobile-search w-full text-left"}
-            onClick={() => setOverlay("palette")}
-            type="button"
-          >
-            Search
-          </button>
+          {mobileActions}
           <button aria-haspopup="dialog" aria-keyshortcuts="Shift+/" aria-label="Keyboard shortcuts" className={button + " w-full text-left"} onClick={() => setOverlay("shortcuts")} type="button">
             Keyboard shortcuts
           </button>

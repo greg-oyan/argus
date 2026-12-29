@@ -12,34 +12,82 @@ async function expectMenuWithinViewport(actions: Locator, width: number) {
   expect(bounds.x + bounds.width).toBeLessThanOrEqual(width);
 }
 
+async function expectCompactHeader(header: Locator) {
+  const headerBounds = await header.boundingBox();
+  expect(headerBounds?.height).toBeLessThan(72);
+
+  const controlBounds = await Promise.all([
+    header.locator(".argus-header-wordmark").boundingBox(),
+    header.getByRole("button", { name: "Search", exact: true }).boundingBox(),
+    header.getByRole("button", { name: "Workstation menu" }).boundingBox(),
+  ]);
+  expect(controlBounds.every((bounds) => bounds !== null)).toBe(true);
+  const topPositions = controlBounds.map((bounds) => bounds?.y ?? Number.NaN);
+  expect(Math.max(...topPositions) - Math.min(...topPositions)).toBeLessThanOrEqual(4);
+}
+
 test.beforeEach(async ({ page }) => {
   await page.emulateMedia({ colorScheme: "dark", reducedMotion: "reduce" });
   await page.route("https://aladin.cds.unistra.fr/**", (route) => route.abort());
 });
 
 test.describe("touch toolbar", () => {
-  test.use({ viewport: { width: 390, height: 844 }, hasTouch: true });
+  test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
 
-  test("hides header keyboard hints and groups tools in one menu", async ({ page }) => {
+  test("keeps the phone header compact and exposes route actions in the menu", async ({ page }) => {
     const pageErrors: string[] = [];
     page.on("pageerror", (error) => pageErrors.push(error.message));
 
     for (const route of [QUEUE, CASE]) {
       await page.goto(route);
+      if (route === CASE) await expect(page.getByTestId("story-root")).toBeVisible();
       const header = page.getByRole("banner");
       const tools = header.getByRole("group", { name: "Workstation tools" });
+      const search = tools.getByRole("button", { name: "Search", exact: true });
+      const menuButton = tools.getByRole("button", { name: "Workstation menu" });
 
-      await expect(tools.getByRole("button", { name: "Workstation menu" })).toHaveCount(1);
-      await expect(tools.getByRole("button", { name: "Search", exact: true })).toHaveCount(0);
+      await expect(search).toBeVisible();
+      await expect(menuButton).toBeVisible();
+      await expectCompactHeader(header);
       await expect(header.locator("kbd:visible")).toHaveCount(0);
       await expect(page.getByText("Ctrl+K", { exact: true }).filter({ visible: true })).toHaveCount(0);
       await expect(page.getByText("Esc", { exact: true })).toBeHidden();
       await expect(header.getByRole("button", { name: "?", exact: true })).toHaveCount(0);
 
-      const menuButton = tools.getByRole("button", { name: "Workstation menu" });
+      if (route === QUEUE) {
+        await expect(header.getByRole("button", { name: "Start tour", exact: true })).toHaveCount(0);
+        await expect(header.getByRole("button", { name: "Classroom Mode", exact: true })).toHaveCount(0);
+        await expect(header.getByRole("button", { name: /^Export followed objects/ })).toHaveCount(0);
+      } else {
+        await expect(header.getByRole("button", { name: /Back to sky/ })).toHaveCount(0);
+        await expect(header.getByRole("button", { name: "Classroom Mode", exact: true })).toHaveCount(0);
+        await expect(header.getByRole("button", { name: "Previous flagged object" })).toHaveCount(0);
+        await expect(header.getByRole("button", { name: "Next flagged object" })).toHaveCount(0);
+      }
+
       await menuButton.click();
       const actions = header.getByRole("group", { name: "Workstation menu actions" });
       await expectMenuWithinViewport(actions, 390);
+      await expect(actions.getByRole("button", { name: "Search", exact: true })).toHaveCount(0);
+      await expect(actions.getByRole("button", { name: "Keyboard shortcuts" })).toBeVisible();
+      await expect(actions.getByRole("button", { name: "Light theme" })).toBeVisible();
+
+      if (route === QUEUE) {
+        await expect(actions.getByRole("button", { name: "Start tour", exact: true })).toBeVisible();
+        const classroom = actions.getByRole("button", { name: "Classroom Mode", exact: true });
+        await expect(classroom).toHaveAttribute("aria-pressed", "false");
+        await expect(actions.getByRole("button", { name: /^Export followed objects \(\d+\)$/ })).toBeVisible();
+        await classroom.click();
+        await expect(classroom).toHaveAttribute("aria-pressed", "true");
+        await expect(page.getByTestId("queue-lead-summary")).toContainText("write your own explanation");
+        await classroom.click();
+        await expect(classroom).toHaveAttribute("aria-pressed", "false");
+      } else {
+        await expect(actions.getByRole("button", { name: /Back to sky/ })).toBeVisible();
+        await expect(actions.getByRole("button", { name: "Classroom Mode", exact: true })).toBeVisible();
+        await expect(actions.getByRole("button", { name: "Previous flagged object" })).toBeVisible();
+        await expect(actions.getByRole("button", { name: "Next flagged object" })).toBeVisible();
+      }
       await menuButton.click();
     }
 
@@ -48,7 +96,7 @@ test.describe("touch toolbar", () => {
     const menuButton = tools.getByRole("button", { name: "Workstation menu" });
     await menuButton.click();
     const actions = header.getByRole("group", { name: "Workstation menu actions" });
-    await expect(actions.getByRole("button", { name: "Search", exact: true })).toBeVisible();
+    await expect(actions.getByRole("button", { name: "Search", exact: true })).toHaveCount(0);
     await expect(actions.getByRole("button", { name: "Keyboard shortcuts" })).toBeVisible();
     await expect(actions.getByRole("button", { name: "Light theme" })).toBeVisible();
     await expect(header.locator("kbd:visible")).toHaveCount(0);
@@ -60,7 +108,7 @@ test.describe("touch toolbar", () => {
     await expect(actions).toBeVisible();
     await expect(header.locator("kbd:visible")).toHaveCount(0);
 
-    const search = actions.getByRole("button", { name: "Search", exact: true });
+    const search = tools.getByRole("button", { name: "Search", exact: true });
     await search.click();
     const palette = page.getByRole("dialog", { name: "Command palette" });
     await expect(palette).toBeVisible();
@@ -88,6 +136,17 @@ test.describe("desktop toolbar", () => {
       await expect(header.locator("kbd:visible")).toHaveCount(0);
       await expect(header.getByRole("button", { name: "?", exact: true })).toHaveCount(0);
 
+      if (route === QUEUE) {
+        await expect(header.getByRole("button", { name: "Start tour", exact: true })).toBeVisible();
+        await expect(header.getByRole("button", { name: "Classroom Mode", exact: true })).toBeVisible();
+        await expect(header.getByRole("button", { name: /^Export followed objects \(\d+\)$/ })).toBeVisible();
+      } else {
+        await expect(header.getByRole("button", { name: /Back to sky/ })).toBeVisible();
+        await expect(header.getByRole("button", { name: "Classroom Mode", exact: true })).toBeVisible();
+        await expect(header.getByRole("button", { name: "Previous flagged object" })).toBeVisible();
+        await expect(header.getByRole("button", { name: "Next flagged object" })).toBeVisible();
+      }
+
       const menuButton = header.getByRole("button", { name: "Workstation menu" });
       await menuButton.click();
       const actions = header.getByRole("group", { name: "Workstation menu actions" });
@@ -114,6 +173,7 @@ test.describe("desktop toolbar", () => {
     await expect(actions.getByRole("button", { name: "Keyboard shortcuts" })).toBeVisible();
     await expect(actions.getByRole("button", { name: "Light theme" })).toBeVisible();
     await expect(actions.getByRole("button", { name: "Search", exact: true })).toHaveCount(0);
+    await expect(actions.getByRole("button", { name: "Start tour", exact: true })).toHaveCount(0);
     expect(pageErrors).toEqual([]);
   });
 
