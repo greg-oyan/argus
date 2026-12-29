@@ -119,6 +119,53 @@ test.describe("touch toolbar", () => {
   });
 });
 
+test.describe("landscape touch toolbar", () => {
+  test.use({ viewport: { width: 844, height: 390 }, isMobile: true, hasTouch: true });
+
+  for (const { name, route } of [
+    { name: "queue", route: QUEUE },
+    { name: "case", route: CASE },
+  ]) {
+    test(`keeps the last menu item reachable on the ${name}`, async ({ page }) => {
+      const pageErrors: string[] = [];
+      page.on("pageerror", (error) => pageErrors.push(error.message));
+      await page.goto(route);
+      if (route === CASE) await expect(page.getByTestId("story-root")).toBeVisible();
+
+      const header = page.getByRole("banner");
+      await header.getByRole("button", { name: "Workstation menu" }).click();
+      const actions = header.getByRole("group", { name: "Workstation menu actions" });
+      await expectMenuWithinViewport(actions, 844);
+
+      const panelBounds = await actions.boundingBox();
+      expect(panelBounds).not.toBeNull();
+      if (!panelBounds) return;
+      expect(panelBounds.y).toBeGreaterThanOrEqual(0);
+      expect(panelBounds.y + panelBounds.height).toBeLessThanOrEqual(390);
+      const panelStyle = await actions.evaluate((element) => {
+        const style = window.getComputedStyle(element);
+        return { maxHeight: Number.parseFloat(style.maxHeight), overflowY: style.overflowY };
+      });
+      expect(panelStyle.maxHeight).toBeLessThanOrEqual(310);
+      expect(panelStyle.overflowY).toBe("auto");
+
+      const lightTheme = actions.getByRole("button", { name: "Light theme" });
+      await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+      await lightTheme.scrollIntoViewIfNeeded();
+      const visibleLightThemeBounds = await lightTheme.boundingBox();
+      expect(visibleLightThemeBounds).not.toBeNull();
+      if (!visibleLightThemeBounds) return;
+      expect(visibleLightThemeBounds.y).toBeGreaterThanOrEqual(panelBounds.y);
+      expect(visibleLightThemeBounds.y + visibleLightThemeBounds.height)
+        .toBeLessThanOrEqual(panelBounds.y + panelBounds.height);
+      await lightTheme.click();
+      await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+      await expect(lightTheme).toHaveAttribute("aria-pressed", "true");
+      expect(pageErrors).toEqual([]);
+    });
+  }
+});
+
 test.describe("desktop toolbar", () => {
   test.use({ viewport: { width: 1440, height: 900 }, hasTouch: false });
 

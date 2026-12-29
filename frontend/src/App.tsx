@@ -314,7 +314,7 @@ export default function App() {
       {toolsMenuOpen ? (
         <div
           aria-label="Workstation menu actions"
-          className={`absolute ${toolsMenuAlignment === "left" ? "left-0" : "right-0"} top-full z-30 mt-2 flex min-w-48 max-w-[calc(100vw-2rem)] flex-col gap-1 border border-workstation-line bg-workstation-panel p-2 shadow-lg`}
+          className={`absolute ${toolsMenuAlignment === "left" ? "left-0" : "right-0"} top-full z-30 mt-2 flex max-h-[calc(100dvh-5rem)] min-w-48 max-w-[calc(100vw-2rem)] flex-col gap-1 overflow-y-auto border border-workstation-line bg-workstation-panel p-2 shadow-lg`}
           id={toolsMenuId}
           role="group"
         >
