@@ -78,6 +78,17 @@ jobs:
         working-directory: frontend
         run: npx playwright install --with-deps chromium
 
+      - name: Install Google Chrome
+        working-directory: frontend
+        run: npx playwright install chrome
+
+      - name: Report Google Chrome version
+        run: google-chrome --version
+
       - name: Run workstation smoke and axe tests
         working-directory: frontend
         run: npm run e2e:smoke
+
+      - name: Run case navigation regression in Google Chrome
+        working-directory: frontend
+        run: npm run e2e:chrome
