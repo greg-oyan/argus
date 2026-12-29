@@ -1,7 +1,16 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Locator } from "@playwright/test";
 
 const QUEUE = "/workstation/?nointro=1#queue";
 const CASE = "/workstation/?nointro=1#case/ZTF18abujsbq";
+
+async function expectMenuWithinViewport(actions: Locator, width: number) {
+  await expect(actions).toBeVisible();
+  const bounds = await actions.boundingBox();
+  expect(bounds).not.toBeNull();
+  if (!bounds) return;
+  expect(bounds.x).toBeGreaterThanOrEqual(0);
+  expect(bounds.x + bounds.width).toBeLessThanOrEqual(width);
+}
 
 test.beforeEach(async ({ page }) => {
   await page.emulateMedia({ colorScheme: "dark", reducedMotion: "reduce" });
@@ -26,6 +35,12 @@ test.describe("touch toolbar", () => {
       await expect(page.getByText("Ctrl+K", { exact: true }).filter({ visible: true })).toHaveCount(0);
       await expect(page.getByText("Esc", { exact: true })).toBeHidden();
       await expect(header.getByRole("button", { name: "?", exact: true })).toHaveCount(0);
+
+      const menuButton = tools.getByRole("button", { name: "Workstation menu" });
+      await menuButton.click();
+      const actions = header.getByRole("group", { name: "Workstation menu actions" });
+      await expectMenuWithinViewport(actions, 390);
+      await menuButton.click();
     }
 
     const header = page.getByRole("banner");
@@ -72,6 +87,12 @@ test.describe("desktop toolbar", () => {
       await expect(search).toHaveAttribute("title", "Search (Ctrl/Cmd+K)");
       await expect(header.locator("kbd:visible")).toHaveCount(0);
       await expect(header.getByRole("button", { name: "?", exact: true })).toHaveCount(0);
+
+      const menuButton = header.getByRole("button", { name: "Workstation menu" });
+      await menuButton.click();
+      const actions = header.getByRole("group", { name: "Workstation menu actions" });
+      await expectMenuWithinViewport(actions, 1440);
+      await menuButton.click();
     }
 
     await page.goto(QUEUE);

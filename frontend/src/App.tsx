@@ -62,6 +62,7 @@ export default function App() {
   const [followed, setFollowed] = useState(readFollowed);
   const [overlay, setOverlay] = useState<"palette" | "shortcuts" | null>(null);
   const [toolsMenuOpen, setToolsMenuOpen] = useState(false);
+  const [toolsMenuAlignment, setToolsMenuAlignment] = useState<"left" | "right">("right");
   const [refresh, setRefresh] = useState(0);
   const [announcement, setAnnouncement] = useState("");
   const toolsMenuId = useId();
@@ -291,7 +292,17 @@ export default function App() {
         aria-expanded={toolsMenuOpen}
         aria-label="Workstation menu"
         className={button + " min-w-11"}
-        onClick={() => setToolsMenuOpen((open) => !open)}
+        onClick={() => {
+          if (!toolsMenuOpen) {
+            const bounds = toolsMenuButtonRef.current?.getBoundingClientRect();
+            if (bounds) {
+              setToolsMenuAlignment(
+                bounds.left + bounds.width / 2 < window.innerWidth / 2 ? "left" : "right",
+              );
+            }
+          }
+          setToolsMenuOpen((open) => !open);
+        }}
         ref={toolsMenuButtonRef}
         title="Workstation menu"
         type="button"
@@ -303,7 +314,7 @@ export default function App() {
       {toolsMenuOpen ? (
         <div
           aria-label="Workstation menu actions"
-          className="absolute right-0 top-full z-30 mt-2 flex min-w-48 flex-col gap-1 border border-workstation-line bg-workstation-panel p-2 shadow-lg"
+          className={`absolute ${toolsMenuAlignment === "left" ? "left-0" : "right-0"} top-full z-30 mt-2 flex min-w-48 max-w-[calc(100vw-2rem)] flex-col gap-1 border border-workstation-line bg-workstation-panel p-2 shadow-lg`}
           id={toolsMenuId}
           role="group"
         >
