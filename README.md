@@ -40,4 +40,8 @@ The sample reports and figures are written to `data/sample_casefiles/`.
 
 Argus helps people review observations. It does not identify or physically classify objects. Catalog labels are external metadata only, and the replay rates apply to the covered BTS cohort, not a live alert stream.
 
-See the [reference guide](docs/REFERENCE.md) for architecture, CLI, and frontend documentation. Created by [Gregory Oyan, an AI and analytics consultant in San Diego](https://greg-oyan.github.io/). No license file is currently declared in the repository.
+See the [reference guide](docs/REFERENCE.md) for architecture, CLI, and frontend documentation. Created by [Gregory Oyan, an AI and analytics consultant in San Diego](https://greg-oyan.github.io/).
+
+### License
+
+The repository code is licensed under the [MIT License](LICENSE). It does not cover third-party data (including ZTF, ALeRCE, SIMBAD, or other catalog data), scripture texts, or images. See [NOTICE.md](NOTICE.md).
