@@ -12,6 +12,18 @@ export default defineConfig({
     ...devices["Desktop Chrome"],
     baseURL: "http://127.0.0.1:4174",
   },
+  projects: [
+    {
+      name: "chromium",
+      testIgnore: "**/case-blank-fix.spec.ts",
+      use: { ...devices["Desktop Chrome"] },
+    },
+    {
+      name: "chrome",
+      testMatch: "**/case-blank-fix.spec.ts",
+      use: { ...devices["Desktop Chrome"], channel: "chrome" },
+    },
+  ],
   webServer: {
     command: "python -m http.server 4174 --directory ../docs",
     cwd: configDir,

@@ -177,7 +177,7 @@ export default function App() {
     }
   }, [route.mode, route.oid, setSelectedOid]);
 
-  useEffect(() => window.scrollTo(0, 0), [route.mode, route.oid]);
+  useEffect(() => { window.scrollTo(0, 0); }, [route.mode, route.oid]);
 
   useEffect(() => {
     if (route.mode === "case") {
