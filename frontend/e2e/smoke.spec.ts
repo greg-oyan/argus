@@ -29,8 +29,8 @@ test("the workstation queue and opened case have no serious or critical axe viol
   await page.getByRole("button", { name: "Browse case files" }).click();
   const caseButton = page.getByRole("button", { name: /ZTF18abujsbq/ });
   await expect(caseButton).toBeVisible();
-  await expectPipelineFunnel(page, "Not yet recorded");
-  await expect(page.getByText("Sample case files", { exact: true })).toBeVisible();
+  // No run has been recorded, so there are no counts to show.
+  await expect(page.getByRole("region", { name: "Pipeline Funnel" })).toHaveCount(0);
   await expectNoSeriousAxeViolations(page);
   await caseButton.click();
 
@@ -58,8 +58,8 @@ test("landing and review pages show accessible funnel data and handle an unavail
   await page.unroute("**/examples/index.json");
   await page.route("**/examples/index.json", (route) => route.fulfill({ status: 503 }));
   await page.reload();
-  await expectPipelineFunnel(page, "Not yet recorded");
-  await expect(page.getByRole("region", { name: "Pipeline Funnel" }).locator("dd")).toHaveText(["—", "—", "—", "—"]);
+  await expect(page.getByRole("link", { name: /Open the sky →/ })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Pipeline Funnel" })).toHaveCount(0);
 });
 
 test("the landing page links to an accessible benchmark report", async ({ page }) => {

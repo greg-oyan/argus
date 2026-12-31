@@ -72,10 +72,14 @@ export function CaseExports({
   return (
     <section aria-label="Case links and exports" className="px-4 pb-8 sm:px-8">
       <div className="mx-auto max-w-3xl space-y-3">
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap items-start gap-2">
           <button aria-pressed={followed} className={button} onClick={() => {
             setStatus(onFollow() ? (followed ? "Object unfollowed." : "Object followed.") : "Following could not be saved in this browser.");
           }} type="button">{followed ? "Following" : "Follow"}</button>
+          <details className="min-w-0 flex-1 border border-workstation-line px-3 py-2 open:pb-3">
+          <summary className="argus-focus-visible cursor-pointer text-sm text-white">Share, download or cite</summary>
+          <div className="mt-3 space-y-3">
+          <div className="flex flex-wrap gap-2">
           <button className={button} onClick={() => copyLink()} type="button">Copy Permalink</button>
           <button className={button} disabled={!date} onClick={() => copyLink(date)} type="button">Copy Dated Permalink</button>
           <button className={button} onClick={downloadCsv} type="button">Download CSV</button>
@@ -93,6 +97,9 @@ export function CaseExports({
         </details>
         <button className={button} onClick={() => downloadJson(`${oid}.review.json`, buildReviewPacket(casefile, studentNote))} type="button">Prepare Review Packet (local only)</button>
         <p className="text-sm text-workstation-muted">{REVIEW_PACKET_NOTICE}</p>
+          </div>
+          </details>
+        </div>
         <p className="text-sm text-workstation-text" role="status">{status}</p>
         {copyValue ? <textarea aria-label="Text to copy" className="w-full border border-workstation-line bg-workstation-panel p-2" onFocus={(event) => event.currentTarget.select()} readOnly value={copyValue} /> : null}
       </div>

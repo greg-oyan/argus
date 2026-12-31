@@ -111,6 +111,7 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 
       await expect(panel.getByRole("heading", { name: "SIMBAD" })).toBeVisible();
       await expect(page).toHaveURL(`${CASE}?v=${VERSION}&view=sources`);
       await expectNoAxeViolations(page);
+      await page.getByText("Share, download or cite", { exact: true }).click();
       await page.getByRole("button", { name: "Copy Permalink", exact: true }).click();
       await expect(page.getByRole("status").filter({ hasText: "Permalink copied." })).toBeVisible();
       const permalink = await page.evaluate(() => navigator.clipboard.readText());
@@ -128,6 +129,7 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 
       await page.goto(`${CASE}?view=table`);
       const observations = page.getByRole("region", { name: "Light-curve observations table" });
       await expect(observations).toBeVisible();
+      await page.getByText("Share, download or cite", { exact: true }).click();
       const csv = await download(page, "Download CSV", "csv");
       expect(csv.toString("utf8")).toContain("mjd,band,magnitude,uncertainty,flags\r\n58370.147916700225,r,19.370323,0.10798946,\r\n");
       const csvRows = csv.toString("utf8").trimEnd().split("\r\n");
@@ -150,6 +152,7 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 
       });
       await page.goto(`${CASE}?view=table`);
       await expect(page.getByText("No light-curve observations are recorded in this case file.")).toBeVisible();
+      await page.getByText("Share, download or cite", { exact: true }).click();
       await page.getByRole("button", { name: "Download CSV", exact: true }).click();
       await expect(page.getByRole("status").filter({ hasText: "No light-curve observations are available to download." })).toBeVisible();
       await page.getByRole("tab", { name: "Chart", exact: true }).click();

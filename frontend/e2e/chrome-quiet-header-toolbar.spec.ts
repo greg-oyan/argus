@@ -185,11 +185,8 @@ test.describe("desktop toolbar", () => {
 
       if (route === QUEUE) {
         await expect(header.getByRole("button", { name: "Start tour", exact: true })).toBeVisible();
-        await expect(header.getByRole("button", { name: "Classroom Mode", exact: true })).toBeVisible();
-        await expect(header.getByRole("button", { name: /^Export followed objects \(\d+\)$/ })).toBeVisible();
       } else {
         await expect(header.getByRole("button", { name: /Back to sky/ })).toBeVisible();
-        await expect(header.getByRole("button", { name: "Classroom Mode", exact: true })).toBeVisible();
         await expect(header.getByRole("button", { name: "Previous flagged object" })).toBeVisible();
         await expect(header.getByRole("button", { name: "Next flagged object" })).toBeVisible();
       }
@@ -198,6 +195,8 @@ test.describe("desktop toolbar", () => {
       await menuButton.click();
       const actions = header.getByRole("group", { name: "Workstation menu actions" });
       await expectMenuWithinViewport(actions, 1440);
+      await expect(actions.getByRole("button", { name: "Classroom Mode", exact: true })).toBeVisible();
+      if (route === QUEUE) await expect(actions.getByRole("button", { name: /^Export followed objects \(\d+\)$/ })).toBeVisible();
       await menuButton.click();
     }
 

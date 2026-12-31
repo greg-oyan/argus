@@ -115,7 +115,6 @@ function StoryNav({
         <span className="argus-keyboard-hint hidden font-mono text-[0.62rem] uppercase tracking-[0.18em] text-workstation-muted sm:inline">
           Esc
         </span>
-        <button aria-pressed={classroom} className="argus-focus-visible border border-workstation-line px-2 py-2 text-sm text-white aria-pressed:border-workstation-accent" onClick={onToggleClassroom} type="button">Classroom Mode</button>
       </div>
       <div className="argus-story-nav-case-controls flex items-center gap-2 font-mono text-xs text-workstation-muted">
         <span className="hidden sm:inline">{oid}</span>
@@ -140,10 +139,10 @@ function StoryNav({
       </div>
       {headerTools(
         <div className="argus-header-mobile-menu-items">
-          <button className="argus-focus-visible argus-header-menu-action" onClick={onBackToSky} type="button">← Back to sky</button>
+          <button className="argus-focus-visible argus-header-menu-action argus-mobile-only" onClick={onBackToSky} type="button">← Back to sky</button>
           <button aria-pressed={classroom} className="argus-focus-visible argus-header-menu-action aria-pressed:border-workstation-accent" onClick={onToggleClassroom} type="button">Classroom Mode</button>
-          <button aria-label="Previous flagged object" className="argus-focus-visible argus-header-menu-action disabled:cursor-not-allowed disabled:opacity-40" disabled={!hasPrev} onClick={onPrev} type="button">Previous flagged object</button>
-          <button aria-label="Next flagged object" className="argus-focus-visible argus-header-menu-action disabled:cursor-not-allowed disabled:opacity-40" disabled={!hasNext} onClick={onNext} type="button">Next flagged object</button>
+          <button aria-label="Previous flagged object" className="argus-focus-visible argus-header-menu-action argus-mobile-only disabled:cursor-not-allowed disabled:opacity-40" disabled={!hasPrev} onClick={onPrev} type="button">Previous flagged object</button>
+          <button aria-label="Next flagged object" className="argus-focus-visible argus-header-menu-action argus-mobile-only disabled:cursor-not-allowed disabled:opacity-40" disabled={!hasNext} onClick={onNext} type="button">Next flagged object</button>
         </div>,
       )}
     </nav>
