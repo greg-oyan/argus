@@ -94,11 +94,15 @@ a {
 }
 
 .argus-queue-lead {
-  background: radial-gradient(ellipse at top right, #173247 0%, #0b1520 48%, #080d14 82%);
+  background: rgba(8, 13, 20, 0.86);
+  backdrop-filter: blur(6px);
 }
 
-:root[data-theme="light"] .argus-queue-lead {
-  background: radial-gradient(ellipse at top right, #dce9fa 0%, #f1f6fd 48%, #f8fafd 82%);
+/* The sky fills the screen, less the header and a sliver that shows more follows. */
+.argus-sky-stage {
+  height: calc(100vh - 7rem);
+  height: calc(100svh - 7rem);
+  min-height: 34rem;
 }
 
 .argus-marker-pulse {
@@ -260,14 +264,17 @@ a {
 }
 
 .argus-header-mobile-menu-items {
-  display: none;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
 }
 
 .argus-header-menu-action {
   @apply min-h-11 w-full border border-workstation-line px-2 text-left text-sm text-white hover:border-workstation-accent;
 }
 
-.argus-story-mobile-brand {
+.argus-story-mobile-brand,
+.argus-mobile-only {
   display: none;
 }
 
@@ -280,6 +287,10 @@ a {
     padding-top: 0.5rem;
   }
 
+  .argus-mobile-only {
+    display: block;
+  }
+
   .argus-header-primary-actions,
   .argus-story-nav-actions,
   .argus-story-nav-case-controls {
@@ -290,11 +301,6 @@ a {
     display: flex;
   }
 
-  .argus-header-mobile-menu-items {
-    display: flex;
-    flex-direction: column;
-    gap: 0.25rem;
-  }
 
   .argus-keyboard-hint {
     display: none;

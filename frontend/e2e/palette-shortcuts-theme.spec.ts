@@ -132,7 +132,7 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 
       await expect(page).toHaveURL(url);
     });
 
-    test("uses the system theme until toggled and persists the choice with no blocking axe violations", async ({ page }) => {
+    test("stays dark until toggled and persists the choice with no blocking axe violations", async ({ page }) => {
       await page.goto(QUEUE);
       await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
       const html = page.locator("html");
@@ -142,9 +142,7 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 
       await expect(html).toHaveAttribute("data-theme", "dark");
       await expectNoBlockingAxe(page);
       await page.emulateMedia({ colorScheme: "light" });
-      await expect(html).toHaveAttribute("data-theme", "light");
-      await expectNoBlockingAxe(page);
-      await page.emulateMedia({ colorScheme: "dark" });
+      await expect(html).toHaveAttribute("data-theme", "dark");
       await expect(theme).toHaveAttribute("aria-pressed", "false");
       await theme.press("Enter");
       await expect(theme).toHaveAttribute("aria-pressed", "true");

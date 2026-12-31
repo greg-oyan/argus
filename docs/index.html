@@ -11,15 +11,14 @@
   <meta property="og:url" content="https://greg-oyan.github.io/argus/">
   <style>
     :root {
-      color-scheme: light;
-      --bg: #f6f8fb;
-      --panel: #ffffff;
-      --text: #1b2430;
-      --muted: #5e6a78;
-      --line: #d8dee8;
-      --accent: #1f6feb;
-      --accent-dark: #174ea6;
-      --chip: #eef4ff;
+      color-scheme: dark;
+      --bg: #05070a;
+      --panel: #0b1118;
+      --line: #1e2b38;
+      --text: #d7dee7;
+      --muted: #a3b1bf;
+      --accent: #6bb7ff;
+      --accent-dark: #8cc7ff;
     }
 
     * { box-sizing: border-box; }
@@ -35,13 +34,16 @@
     main {
       max-width: 880px;
       margin: 0 auto;
-      padding: 48px 20px 56px;
+      padding: 8px 20px 56px;
     }
 
     header {
-      padding: 56px 0 32px;
-      border-bottom: 1px solid var(--line);
+      background: linear-gradient(90deg, rgba(5, 7, 10, 0.9), rgba(5, 7, 10, 0) 70%), linear-gradient(0deg, #05070a, transparent 40%), url("media/sky-hero.webp") 60% 90% / cover;
+      min-height: min(78vh, 640px);
+      display: flex;
+      align-items: center;
     }
+    header > div { width: 100%; max-width: 880px; margin: 0 auto; padding: 72px 20px 88px; }
 
     h1 {
       margin: 0;
@@ -66,7 +68,7 @@
       max-width: 720px;
       margin-top: 18px;
       font-size: 1.25rem;
-      color: var(--muted);
+      color: var(--text);
     }
 
     .section {
@@ -89,7 +91,7 @@
       border-radius: 8px;
       border: 1px solid var(--accent);
       background: var(--accent);
-      color: #ffffff;
+      color: #05070a;
       font-weight: 650;
       text-decoration: none;
     }
@@ -143,10 +145,11 @@
     .funnel dt { color: var(--muted); }
     .funnel dd { margin: 0; font-size: 1.4rem; font-weight: 700; }
     .funnel p { margin: 0; }
+    [hidden] { display: none !important; }
 
     .caveat {
-      background: #fff8e8;
-      border: 1px solid #ead18f;
+      background: rgba(216, 168, 76, 0.08);
+      border: 1px solid rgba(216, 168, 76, 0.45);
       border-radius: 8px;
       padding: 18px;
     }
@@ -158,8 +161,8 @@
     }
 
     @media (max-width: 760px) {
-      main { padding: 28px 16px 40px; }
-      header { padding-top: 32px; }
+      main { padding: 8px 16px 40px; }
+      header > div { padding: 48px 16px 64px; }
       .button { width: 100%; justify-content: center; }
     }
   </style>
@@ -172,17 +175,19 @@
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebPage","name":"About Argus","description":"Greg Oyan built a Python pipeline and a React workstation that turn public sky-survey observations into case files for review.","about":"https://github.com/greg-oyan/argus","creator":{"@type":"Person","@id":"https://greg-oyan.github.io/#person","name":"Greg Oyan","url":"https://greg-oyan.github.io/"},"url":"https://greg-oyan.github.io/argus/"}</script>
 </head>
 <body>
-  <main>
-    <header>
+  <header>
+    <div>
       <h1>Argus</h1><small style="display:block;font:12px/1.5 system-ui;margin:4px 0">Built by <a href="https://greg-oyan.github.io/" style="color:inherit">Greg Oyan</a></small>
       <p class="lede">Telescopes watch the same patches of sky, night after night. Most objects behave predictably — the same brightness, the same rhythms, over and over. Some don't: every so often, an object's brightness changes in ways the usual models can't explain. Argus watches public sky-survey data and flags those objects for a human to review.</p>
       <div class="actions" aria-label="Primary links">
         <a class="button large" href="workstation/">Open the sky →</a>
         <a class="button secondary" href="https://github.com/greg-oyan/argus">GitHub repo</a>
       </div>
-    </header>
+    </div>
+  </header>
+  <main>
 
-    <section class="funnel" aria-labelledby="pipeline-funnel">
+    <section class="funnel" aria-labelledby="pipeline-funnel" hidden>
       <h2 id="pipeline-funnel">Pipeline Funnel</h2>
       <p id="sample-funnel" hidden>Sample case files</p>
       <dl>
@@ -204,11 +209,11 @@
     <section class="section" aria-labelledby="visual-summary">
       <h2 id="visual-summary">A look</h2>
       <figure>
-        <img alt="Argus sky view — full-screen Aladin sky with the overlay sentence" src="media/workstation-sky.png">
-        <figcaption>The sky view is the entry point. The first-visit sentence fades after a moment.</figcaption>
+        <img alt="Argus sky view: flagged objects marked on the Milky Way, with one case summarised in the corner" src="media/workstation-sky.webp" width="1440" height="860">
+        <figcaption>The sky view is the entry point. Each marker is an object flagged for a person to review.</figcaption>
       </figure>
       <figure style="margin-top: 18px;">
-        <img alt="Argus story view — one flagged object in plain language" src="media/workstation-story.png">
+        <img alt="Argus story view — one flagged object in plain language" src="media/workstation-story.webp" loading="lazy">
         <figcaption>The story view explains one flagged object in plain English, with brightness over time as the hero.</figcaption>
       </figure>
     </section>
@@ -245,7 +250,7 @@
     </section>
 
     <footer>
-      <p>This About page has no build step, external stylesheets, or external fonts. It can be opened from disk or served from the repository's <code>docs/</code> folder with GitHub Pages. The funnel shows placeholders if the index cannot be loaded.</p>
+      <p>This About page has no build step, external stylesheets, or external fonts. It can be opened from disk or served from the repository's <code>docs/</code> folder with GitHub Pages. Pipeline counts appear once a run has been recorded.</p>
     </footer>
   </main>
   <script>
@@ -261,6 +266,7 @@
         const timestamp = index.last_successful_run;
         const date = typeof timestamp === "string" ? new Date(timestamp) : null;
         if (date && !Number.isNaN(date.getTime())) {
+          document.querySelector(".funnel").hidden = false;
           const time = document.createElement("time");
           time.dateTime = timestamp;
           time.textContent = new Intl.DateTimeFormat("en-GB", {

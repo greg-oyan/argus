@@ -9,7 +9,7 @@
         let theme;
         try { theme = localStorage.getItem("argus.theme.v1"); } catch {}
         document.documentElement.dataset.theme = theme === "light" || theme === "dark"
-          ? theme : matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+          ? theme : "dark"; // The sky is dark; light is there for anyone who asks for it.
       })();
     </script>
   <link rel="canonical" href="https://greg-oyan.github.io/argus/workstation/">

@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react";
 
 const KEY = "argus.theme.v1";
-const DARK = "(prefers-color-scheme: dark)";
 type Theme = "light" | "dark";
 
 function readPreference(): Theme | null {
@@ -15,16 +14,8 @@ function readPreference(): Theme | null {
 
 export function useTheme() {
   const [preference, setPreference] = useState(readPreference);
-  const [systemDark, setSystemDark] = useState(() => matchMedia(DARK).matches);
-  const theme = preference ?? (systemDark ? "dark" : "light");
-
-  useEffect(() => {
-    const query = matchMedia(DARK);
-    const update = () => setSystemDark(query.matches);
-    update();
-    query.addEventListener("change", update);
-    return () => query.removeEventListener("change", update);
-  }, []);
+  // Dark is the designed look; light is a choice, not something the computer decides.
+  const theme = preference ?? "dark";
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme;

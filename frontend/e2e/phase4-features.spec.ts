@@ -38,7 +38,9 @@ test("first visit leads with one case, and the tour opens only on request", asyn
   await expect(summary).toHaveCount(2);
   await expect(summary.nth(0)).toHaveText(/brightness.*magnitudes within one color band, with \d+ days of observations across all bands\.$/);
   await expect(summary.nth(1)).toHaveText(/single smooth bump.*measurements\.$/);
-  await expect(lead.getByRole("heading", { name: "Key evidence" })).toBeVisible();
+  await expect(lead.getByText("Detections", { exact: true })).toBeVisible();
+  const sky = await page.locator("#argus-sky-main").boundingBox();
+  expect(sky!.y).toBeLessThan(120); // The sky comes first, not a form.
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await noBlockingAxe(page);
   await page.getByRole("button", { name: "Start tour", exact: true }).click();
@@ -46,6 +48,7 @@ test("first visit leads with one case, and the tour opens only on request", asyn
   await expect(tour).toBeVisible();
   await tour.getByRole("button", { name: "Skip tour" }).click();
   await expect(tour).toHaveCount(0);
+  await page.getByRole("button", { name: "Workstation menu" }).click();
   await page.getByRole("button", { name: "Classroom Mode", exact: true }).click();
   await expect(summary.nth(1)).toHaveText("Open the case and write your own explanation before seeing Argus's summary.");
   await expect(lead.getByText(/single smooth bump/)).toHaveCount(0);
@@ -71,6 +74,7 @@ test("case tools persist following and export links, citations, Atom and a local
   await page.reload();
   await expect(page.getByRole("button", { name: "Following", exact: true })).toHaveAttribute("aria-pressed", "true");
 
+  await page.getByText("Share, download or cite", { exact: true }).click();
   await page.getByRole("button", { name: "Copy Permalink", exact: true }).click();
   await expect(page.getByRole("status").filter({ hasText: "Permalink copied." })).toBeVisible();
   expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(new URL(`${WORKSTATION}${CASE}?view=chart`, page.url()).href);
@@ -126,6 +130,7 @@ test("case tools persist following and export links, citations, Atom and a local
   expect(JSON.parse(packet.text)).toMatchObject({ evidence: { classification: null, classification_metadata: null } });
   expect(submissions).toEqual([]);
   await page.getByRole("button", { name: /Back to sky/ }).click();
+  await page.getByRole("button", { name: "Workstation menu" }).click();
   const followed = await download(page, "Export followed objects (1)");
   expect(JSON.parse(followed.text)).toEqual([{ oid: OID, permalink: CASE }]);
 });
@@ -134,6 +139,7 @@ test("classroom gates Argus's assessment until a local explanation is saved and 
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto(`${WORKSTATION}?mode=classroom${CASE}`);
   const toggle = page.getByRole("button", { name: "Classroom Mode", exact: true });
+  await page.getByRole("button", { name: "Workstation menu" }).click();
   await expect(toggle).toHaveAttribute("aria-pressed", "true");
   const prompt = page.getByLabel("Write your own explanation of the light curve and evidence before seeing Argus's summary.");
   const student = page.getByRole("region", { name: "Student explanation" });
@@ -173,6 +179,7 @@ test("classroom gates Argus's assessment until a local explanation is saved and 
   ]));
   await page.reload();
   await expect(student.getByText(edited)).toBeVisible();
+  await page.getByRole("button", { name: "Workstation menu" }).click();
   await toggle.click();
   await expect(toggle).toHaveAttribute("aria-pressed", "false");
   await expect(summary).toHaveCount(0);
@@ -210,6 +217,7 @@ test("updated cases neither reveal nor export a reflection from an older version
   expect(Object.values(JSON.parse(notes.text))).toEqual([
     expect.objectContaining({ oid: OID, case_version: newDate, explanation: revisedExplanation }),
   ]);
+  await page.getByText("Share, download or cite", { exact: true }).click();
   const packet = await download(page, "Prepare Review Packet (local only)");
   expect(JSON.parse(packet.text)).toMatchObject({ case_version: newDate, student_note: revisedExplanation });
 });

@@ -26,10 +26,8 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 
       await expect(lead.getByText(/Sample case · ZTF18abujsbq/i)).toBeVisible();
 
       const menu = page.getByRole("button", { name: "Workstation menu" });
-      if (viewport.width < 768) await menu.click();
-      const classroom = viewport.width < 768
-        ? page.getByRole("group", { name: "Workstation menu actions" }).getByRole("button", { name: "Classroom Mode", exact: true })
-        : page.getByRole("button", { name: "Classroom Mode", exact: true });
+      await menu.click();
+      const classroom = page.getByRole("group", { name: "Workstation menu actions" }).getByRole("button", { name: "Classroom Mode", exact: true });
       await expect(classroom).toHaveAttribute("aria-pressed", "false");
       await classroom.click();
       await expect(classroom).toHaveAttribute("aria-pressed", "true");
@@ -37,7 +35,7 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 
       await classroom.click();
       await expect(classroom).toHaveAttribute("aria-pressed", "false");
       await expect(lead.getByTestId("queue-lead-summary")).not.toContainText("write your own explanation");
-      if (viewport.width < 768) await menu.click();
+      await menu.click();
 
       await page.getByRole("button", { name: "Browse case files" }).click();
       const caseButton = page.getByRole("button", { name: new RegExp(CASE_ID) });
@@ -57,6 +55,7 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 
 
       const exports = story.getByRole("region", { name: "Case links and exports" });
       await expect(exports.getByRole("button", { name: "Follow", exact: true })).toBeEnabled();
+      await exports.getByText("Share, download or cite", { exact: true }).click();
       await expect(exports.getByRole("button", { name: "Copy Permalink", exact: true })).toBeEnabled();
 
       const menu = page.getByRole("button", { name: "Workstation menu" });

@@ -126,10 +126,10 @@ The workstation reads the existing public case-file index from
 not change the Python pipeline, recompute case-file evidence, or add new
 science logic.
 
-![Argus story view — one flagged object in plain English](media/workstation-story.png)
+![Argus story view — one flagged object in plain English](media/workstation-story.webp)
 
 Additional screenshots live under [`docs/media/`](media/): the sky view
-(`workstation-sky.png`), the story view (`workstation-story.png`), the Expert
+(`workstation-sky.webp`), the story view (`workstation-story.webp`), the Expert
 view with evidence panels open (`workstation-expert.png`), and a 1280x640
 social preview image (`social-preview.png`).
 

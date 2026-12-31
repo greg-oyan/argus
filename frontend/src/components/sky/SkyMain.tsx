@@ -111,6 +111,13 @@ function skyFrame(entries: SkyEntry[]) {
   return { centerRa, centerDec, fov };
 }
 
+// The SIN projection draws half the sky as a disc. Stay close enough that the
+// disc always reaches the corners, which on a tall phone means zooming in.
+function fillingFov(container: HTMLElement): number {
+  const ratio = container.clientHeight / Math.max(1, container.clientWidth);
+  return (2 * Math.asin(0.94 / Math.hypot(1, ratio)) * 180) / Math.PI;
+}
+
 function extractOid(object: unknown): string | null {
   if (!object || typeof object !== "object") return null;
   const data = (object as { data?: Record<string, unknown> }).data;
@@ -381,7 +388,7 @@ export function SkyMain({ index, caseDetails, isLoading, error, onOpenCase, clas
       options: {
         survey: "P/DSS2/color",
         target: `${frame.centerRa} ${frame.centerDec}`,
-        fov: frame.fov,
+        fov: Math.min(frame.fov, fillingFov(container)),
         cooFrame: "equatorial",
         // SIN renders a recognizable star field at our framed FoVs;
         // AIT collapsed everything to a small ellipse on the dark canvas.
@@ -632,7 +639,8 @@ export function SkyMain({ index, caseDetails, isLoading, error, onOpenCase, clas
     // Reset the tracked FoV when the cluster frame changes (e.g. when more
     // case details land and the bbox widens). User-driven zoom updates the
     // ref directly inside applyZoom.
-    fovRef.current = frame.fov;
+    const container = containerRef.current;
+    fovRef.current = container ? Math.min(frame.fov, fillingFov(container)) : frame.fov;
   }, [frame.fov]);
   function applyZoom(direction: 1 | -1) {
     const aladin = aladinRef.current;
@@ -676,14 +684,10 @@ export function SkyMain({ index, caseDetails, isLoading, error, onOpenCase, clas
               setIntroBeat(0);
               setTourStep("1");
             }} type="button">Start tour</button>
-            <button aria-pressed={classroom} className="argus-focus-visible min-h-[44px] border border-workstation-line px-2 py-1 text-white aria-pressed:border-workstation-accent" onClick={onToggleClassroom} type="button">Classroom Mode</button>
-            <button className="argus-focus-visible min-h-[44px] border border-workstation-line px-2 py-1 text-white" onClick={() => downloadJson("argus-followed-objects.json", followed.map((oid) => ({ oid, permalink: buildPermalink(oid) })))} type="button">
-              Export followed objects ({followed.length})
-            </button>
           </div>
           {headerTools(
             <div className="argus-header-mobile-menu-items">
-              <button className="argus-focus-visible argus-header-menu-action" onClick={() => {
+              <button className="argus-focus-visible argus-header-menu-action argus-mobile-only" onClick={() => {
                 setIntroBeat(0);
                 setTourStep("1");
               }} type="button">Start tour</button>
@@ -719,21 +723,7 @@ export function SkyMain({ index, caseDetails, isLoading, error, onOpenCase, clas
         </RouteState>
       ) : (
       <>
-      {!presenter && entries[0] ? (
-        <QueueLead classroom={classroom} detail={caseDetails[entries[0].oid]} entry={entries[0]} sample={Boolean(index?.sample_data)} />
-      ) : null}
-      {!presenter && entries.length > 0 ? (
-        <div hidden={queueTourActive}>
-          <ReviewStreamPanel
-            classroom={classroom}
-            entries={entries}
-            onOpenCase={openCaseFromList}
-            sample={Boolean(index?.sample_data)}
-            shortcutsEnabled={!queueTourActive}
-          />
-        </div>
-      ) : null}
-    <div className="argus-sky-root relative h-screen w-full overflow-hidden bg-workstation-bg text-workstation-text">
+    <div className="argus-sky-root argus-sky-stage relative w-full overflow-hidden bg-workstation-bg text-workstation-text">
       {/*
         Aladin Lite v3 rewrites the container's position to `relative` during
         init, which kills `absolute inset-0`. Inline width/height percentages
@@ -784,6 +774,9 @@ export function SkyMain({ index, caseDetails, isLoading, error, onOpenCase, clas
       {status === "failed" && !isLoading && !error ? (
         <div className="absolute inset-x-0 bottom-0 top-16 z-20 overflow-auto p-6">
           <div className="mx-auto w-full max-w-2xl space-y-6">
+            {entries[0] ? (
+              <QueueLead classroom={classroom} detail={caseDetails[entries[0].oid]} docked={false} entry={entries[0]} sample={Boolean(index?.sample_data)} />
+            ) : null}
             <div className="border border-workstation-line bg-workstation-panel/95 p-5 backdrop-blur">
               <p className="font-mono text-xs uppercase tracking-[0.22em] text-workstation-accent" role="status">
                 Sky imagery offline
@@ -1013,7 +1006,7 @@ export function SkyMain({ index, caseDetails, isLoading, error, onOpenCase, clas
       ) : null}
 
       {!presenter && status === "ready" ? (
-        <div className="absolute bottom-4 left-4 z-20 flex flex-col gap-2 sm:bottom-6 sm:left-6">
+        <div className="absolute right-4 top-20 z-20 flex flex-col gap-2 sm:right-6">
           <button
             aria-label="Zoom in"
             className="argus-focus-visible h-11 w-11 border border-workstation-line bg-workstation-bg/75 font-mono text-lg text-workstation-muted backdrop-blur hover:border-workstation-accent/70 hover:text-white"
@@ -1034,7 +1027,7 @@ export function SkyMain({ index, caseDetails, isLoading, error, onOpenCase, clas
       ) : null}
 
       {!presenter && missingEntries.length > 0 ? (
-        <div className="absolute bottom-4 right-4 z-20 max-w-xs sm:bottom-6 sm:right-6">
+        <div className="absolute right-4 top-48 z-20 max-w-xs sm:right-6">
           {missingListOpen ? (
             <div className="border border-workstation-line bg-workstation-panel/95 p-3 backdrop-blur shadow-lg">
               <div className="mb-2 flex items-center justify-between gap-2">
@@ -1078,7 +1071,22 @@ export function SkyMain({ index, caseDetails, isLoading, error, onOpenCase, clas
           )}
         </div>
       ) : null}
+
+      {!presenter && entries[0] && status !== "failed" && !queueTourActive ? (
+        <QueueLead classroom={classroom} detail={caseDetails[entries[0].oid]} entry={entries[0]} sample={Boolean(index?.sample_data)} />
+      ) : null}
     </div>
+      {!presenter && entries.length > 0 ? (
+        <div hidden={queueTourActive} id="review-stream">
+          <ReviewStreamPanel
+            classroom={classroom}
+            entries={entries}
+            onOpenCase={openCaseFromList}
+            sample={Boolean(index?.sample_data)}
+            shortcutsEnabled={!queueTourActive}
+          />
+        </div>
+      ) : null}
       </>
       )}
       </main>

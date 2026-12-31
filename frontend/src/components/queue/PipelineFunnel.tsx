@@ -19,6 +19,8 @@ export function formatPipelineRun(value?: string | null) {
 export function PipelineFunnel({ index }: { index: CasefileIndex | null }) {
   const timestamp = index?.last_successful_run ?? undefined;
   const formatted = formatPipelineRun(timestamp);
+  // Until a run is recorded there is nothing to count; a box of dashes only looks broken.
+  if (!formatted) return null;
   return (
     <section aria-label="Pipeline Funnel" className="mb-2 border border-workstation-line p-3 text-white">
       <h2 className="font-semibold">Pipeline Funnel</h2>

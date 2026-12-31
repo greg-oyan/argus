@@ -16,8 +16,8 @@ describe("Pipeline Funnel", () => {
     expect(html).toContain("<time");
   });
 
-  it("leaves absent and invalid timestamps unrecorded", () => {
+  it("shows nothing until a run is recorded", () => {
     expect(formatPipelineRun("not a date")).toBeNull();
-    expect(renderToStaticMarkup(<PipelineFunnel index={null} />)).toContain("Not yet recorded");
+    expect(renderToStaticMarkup(<PipelineFunnel index={null} />)).toBe("");
   });
 });
